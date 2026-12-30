@@ -1606,7 +1606,7 @@ def druck_umstellen(params):
 {"sortiert nach dem neuen Platz (zum Einräumen)" if nach_ziel else "sortiert nach dem alten Platz (zum Herausnehmen)"}</div>
 <table><thead><tr><th class="haken"></th><th>Titel</th><th>Autor</th><th>{spalte}</th></tr></thead>
 <tbody>{"".join(zeilen)}</tbody></table>
-<p class="unter" style="margin-top:12px">Abgehakt? In ScanBook unter „Regale → Zu tun“ die Bücher antippen oder „Erledigt, so eingeräumt“ klicken.</p>"""
+<p class="unter" style="margin-top:12px">Wenn alles steht, tippe in ScanBook unter Regale bei „Zu tun“ auf „Erledigt“.</p>"""
 
     def link(text, **neu):
         werte = {"sortierung": params.get("sortierung", "von"), "neu": params.get("neu", "0"), **neu}
@@ -1986,6 +1986,7 @@ HTML = r"""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ScanBook</title>
+<script>try { const t = localStorage.getItem("sb-thema"); if (t === "hell" || t === "dunkel") document.documentElement.dataset.thema = t; } catch (e) {}</script>
 <link rel="icon" id="favicon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='112' fill='%23234a70'/><path d='M92 170Q172 140 250 176V386Q172 352 92 378Z' fill='%23fff'/><path d='M420 170Q340 140 262 176V386Q340 352 420 378Z' fill='%23fff'/><rect x='68' y='252' width='376' height='24' rx='12' fill='%23ff5a4e'/></svg>">
 <style>
 /* Farben nach der 60-30-10-Regel, abgeleitet vom Logo:
@@ -2001,19 +2002,28 @@ HTML = r"""<!doctype html>
   /* Seitenleiste in Nachtblau, passend zum Logo */
   --side: #1c3354; --side-text: rgba(255, 255, 255, .86); --side-muted: rgba(255, 255, 255, .55);
   --side-icon: #8fb4ff; --side-hover: rgba(255, 255, 255, .08); --side-active: rgba(255, 255, 255, .15); --marke: #ff5a4e;
-  --shadow: none;
+  --shadow: none; --segment-aktiv: #ffffff;
   --radius: 12px;
   color-scheme: light;
 }
+/* Dunkel: folgt dem Gerät, außer in der Verwaltung ist „Hell“ oder „Dunkel“ fest gewählt */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-thema="hell"]) {
     --bg: #000000; --surface: #1c1c1e; --surface-2: #2c2c2e; --fill: rgba(118, 118, 128, .24); --border: rgba(84, 84, 88, .6);
     --text: #ffffff; --muted: rgba(235, 235, 245, .6); --accent: #8fb4ff; --accent-hover: #b3ccff; --accent-soft: rgba(143, 180, 255, .16);
     --akzent: #ff6a5c; --tinte: #ffffff; --knopf: #2f6aa8; --knopf-hover: #3b7bbf;
     --danger: #ff453a; --danger-soft: rgba(255, 69, 58, .2); --warn: #ff9f0a; --warn-soft: rgba(255, 159, 10, .18); --ok: #30d158; --ok-soft: rgba(48, 209, 88, .18);
-    --bar: #1c1c1e; --side: #13233b;
+    --bar: #1c1c1e; --side: #13233b; --segment-aktiv: #636366;
     color-scheme: dark;
   }
+}
+:root[data-thema="dunkel"] {
+  --bg: #000000; --surface: #1c1c1e; --surface-2: #2c2c2e; --fill: rgba(118, 118, 128, .24); --border: rgba(84, 84, 88, .6);
+  --text: #ffffff; --muted: rgba(235, 235, 245, .6); --accent: #8fb4ff; --accent-hover: #b3ccff; --accent-soft: rgba(143, 180, 255, .16);
+  --akzent: #ff6a5c; --tinte: #ffffff; --knopf: #2f6aa8; --knopf-hover: #3b7bbf;
+  --danger: #ff453a; --danger-soft: rgba(255, 69, 58, .2); --warn: #ff9f0a; --warn-soft: rgba(255, 159, 10, .18); --ok: #30d158; --ok-soft: rgba(48, 209, 88, .18);
+  --bar: #1c1c1e; --side: #13233b; --segment-aktiv: #636366;
+  color-scheme: dark;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 body {
@@ -2078,6 +2088,11 @@ section.active { display: block; animation: rein .25s ease-out; }
 .card h2 { color: var(--tinte); margin: 0 0 4px; font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
 .card h3 { margin: 0 0 10px; font-size: 13px; font-weight: 400; text-transform: uppercase; letter-spacing: .02em; color: var(--muted); }
 .hint { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+/* i-Knopf: klappt die ausführliche Erklärung (.hint-mehr) direkt darunter auf und zu */
+.info-knopf { float: right; margin: 0 0 4px 10px; width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 1.5px solid currentColor;
+  background: none; color: var(--accent); font: 600 12px/1 Georgia, "Times New Roman", serif; font-style: normal; cursor: pointer; }
+.info-knopf:hover, .info-knopf[aria-expanded="true"] { background: var(--accent); color: var(--surface); border-color: var(--accent); }
+.hint-mehr { clear: both; margin-top: -6px; padding: 10px 12px; border-radius: 10px; background: var(--fill); color: var(--text); }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
 .grid-2 > .card { margin-bottom: 0; }
 @media (max-width: 1060px) { .grid-2 { grid-template-columns: 1fr; } }
@@ -2378,8 +2393,7 @@ dialog.breit { width: min(760px, calc(100vw - 32px)); }
 /* Segment-Umschalter wie in iOS */
 .segment { display: inline-flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--fill); margin-bottom: 12px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .segment button { border: 0; background: none; color: var(--text); font: inherit; font-size: 13px; font-weight: 500; padding: 5px 14px; border-radius: 7px; cursor: pointer; white-space: nowrap; transition: background .15s; }
-.segment button.active { background: var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
-@media (prefers-color-scheme: dark) { .segment button.active { background: #636366; } }
+.segment button.active { background: var(--segment-aktiv); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 .segment button span { color: var(--muted); font-variant-numeric: tabular-nums; margin-left: 2px; }
 .segment.gross { margin-bottom: 18px; }
 .segment.gross button { font-size: 14px; padding: 6px 20px; }
@@ -2475,7 +2489,7 @@ td.titel-zelle { min-width: 220px; }
   <section id="tab-scan">
     <div class="card">
       <h2 id="scan-titel">Bücher scannen</h2>
-      <p class="hint">Neue Bücher werden online nachgeschlagen, bekannte Bücher werden automatisch um ein Exemplar aufgestockt.</p>
+      <p class="hint">Scanne die ISBN. Neue Bücher sucht ScanBook online, bekannte bekommen ein Exemplar dazu.</p>
       <form id="scan-form" class="row">
         <input id="scan-isbn" class="big grow" placeholder="ISBN oder eigenes Etikett scannen …" autocomplete="off">
         <button class="btn" type="submit">Hinzufügen</button>
@@ -2489,9 +2503,9 @@ td.titel-zelle { min-width: 220px; }
       <div class="platz-box hidden" id="code-box"></div>
       <div class="platz-box hidden" id="platz-box"></div>
       <label class="check" style="margin-top:12px"><input type="checkbox" id="einraeumen-bestaetigen"> Erst nach Bestätigung als eingeräumt merken</label>
-      <p class="hint" id="einraeumen-hint" style="margin:4px 0 0">Aus: Neue Bücher gelten sofort als eingeräumt. An: Das Buch bleibt grün (geplant), bis du „Steht drin“ tippst (hier oder im Tab „Regale“).</p>
+      <p class="hint" id="einraeumen-hint" style="margin:4px 0 0"><button class="info-knopf" type="button" aria-expanded="false" aria-label="Mehr erfahren">i</button>Ist der Schalter an, bleibt das Buch grün, bis du „Steht drin“ tippst. Ist er aus, gilt es sofort als eingeräumt.</p><p class="hint hint-mehr hidden">Grün heißt „geplant“: ScanBook hat dem Buch einen Platz gegeben, es steht aber noch nicht dort. Aus: Neue Bücher gelten sofort als eingeräumt. An: Das Buch bleibt grün, bis du „Steht drin“ tippst, hier oder im Tab „Regale“.</p>
       <button class="link" id="manual-btn" type="button">Buch ohne Scan von Hand eintragen</button>
-      <p class="hint" style="margin:10px 0 0">Eigenes Etikett im Buch? Erst das Etikett scannen, dann die ISBN. Codes erzeugen und Etiketten drucken findest du unter <a href="#verwaltung">Verwaltung</a>.</p>
+      <p class="hint" style="margin:10px 0 0">Hat das Buch ein eigenes Etikett, scanne erst das Etikett und dann die ISBN. Etiketten druckst du unter <a href="#verwaltung">Verwaltung</a>.</p>
     </div>
 
     <div class="card hidden" id="new-book-card">
@@ -2593,7 +2607,7 @@ td.titel-zelle { min-width: 220px; }
         <input id="regal-suche" class="grow" type="search" placeholder="Kategorie suchen, z. B. Manga, Krimi, Sachbuch … (auch Regalname oder Buchtitel)" autocomplete="off" aria-label="Kategorie in den Regalen suchen">
         <span class="sub" id="regal-suche-info" style="color:var(--muted)"></span>
       </div>
-      <p class="hint" style="margin-top:6px">Lege deine Regale mit Fächern an und wähle bei „Bearbeiten“, welche Regal-Kategorie hineinkommt (für das ganze Regal oder je Fach). Ein Regal ohne Kategorie nimmt alle übrigen Bücher auf. ScanBook sortiert innerhalb eines Regals nach Kategorie bzw. Genre, dann nach Autor; Bände einer Serie stehen zusammen. Beim Scannen siehst du sofort, wo ein neues Buch hingehört.</p>
+      <p class="hint" style="margin-top:6px"><button class="info-knopf" type="button" aria-expanded="false" aria-label="Mehr erfahren">i</button>Lege ein Regal an und wähle unter „Bearbeiten“ eine Regal-Kategorie. Ein Regal ohne Kategorie nimmt alle übrigen Bücher auf.</p><p class="hint hint-mehr hidden">Die Regal-Kategorie wählst du für das ganze Regal oder je Fach. ScanBook sortiert innerhalb eines Regals nach Regal-Kategorie bzw. Genre, dann nach Autor. Bände einer Serie stehen zusammen. Beim Scannen siehst du sofort, wo ein neues Buch hingehört.</p>
       <div class="legende"><span><span class="buch-chip neu">Titel</span> neu einräumen</span><span><span class="buch-chip umstellen">Titel</span> umstellen</span><span><span class="buch-chip fest">Titel</span> selbst festgelegt, bleibt in diesem Fach</span><span>Grüne und gelbe Bücher antippen, sobald sie an ihrem Platz stehen.</span></div>
       <div id="regale-liste"></div>
       <div class="auswahl-leiste hidden" id="auswahl-leiste">
@@ -2623,7 +2637,7 @@ td.titel-zelle { min-width: 220px; }
     </div>
     <div class="card hidden" id="ohne-platz">
       <h2>Ohne Platz</h2>
-      <p class="hint">Diese Bücher passen in kein Regal. Lege mehr Fächer an, erhöhe „Bücher pro Fach“ oder lege ein Regal ohne Genres für alle übrigen Bücher an.</p>
+      <p class="hint">Für diese Bücher ist kein Platz. Lege mehr Fächer an, erhöhe „Bücher pro Fach“ oder lege ein Regal ohne Kategorie an.</p>
       <ul class="log aufgaben" id="ohne-platz-liste"></ul>
     </div>
     <div class="card" id="regalliste-karte">
@@ -2633,7 +2647,7 @@ td.titel-zelle { min-width: 220px; }
         <button class="btn" type="button" id="regalliste-import">Importieren …</button>
         <input type="file" id="regalliste-datei" accept=".csv,.txt,.xlsx,text/csv" class="hidden">
       </div>
-      <p class="hint" style="margin-top:8px">Exportieren speichert alle Regale mit allen Fächern und Büchern als Tabelle (öffnet sich in Excel). Darin kannst du <b>Regal</b>, <b>Fach</b>, <b>Regal-Kategorie</b>, Genre, Serie, Staffel und Band ändern, selbst oder du gibst die Datei Claude zum Sortieren. Beim Importieren siehst du zuerst, was sich ändert. Bücher mit neuem Platz stehen danach oben unter „Zu tun“ (von → nach). Ausleihen, Schüler und alles andere bleiben, wie sie sind.</p>
+      <p class="hint" style="margin-top:8px"><button class="info-knopf" type="button" aria-expanded="false" aria-label="Mehr erfahren">i</button>Beim Exportieren entsteht eine Excel-Tabelle mit allen Regalen. Darin kannst du Plätze ändern oder Claude sortieren lassen. Beim Importieren siehst du zuerst eine Vorschau, die Umzüge stehen danach unter „Zu tun“.</p><p class="hint hint-mehr hidden">In der Tabelle stehen alle Regale mit allen Fächern und Büchern. Ändern kannst du <b>Regal</b>, <b>Fach</b>, <b>Regal-Kategorie</b>, Genre, Serie, Staffel und Band, selbst oder du gibst die Datei Claude zum Sortieren. Beim Importieren siehst du zuerst, was sich ändert. Bücher mit neuem Platz stehen danach oben unter „Zu tun“ (von → nach). Ausleihen, Schüler und alles andere bleiben, wie sie sind.</p>
     </div>
   </section>
 
@@ -2661,7 +2675,7 @@ td.titel-zelle { min-width: 220px; }
       </div>
       <div class="card">
         <h2>Zurückgeben oder verlängern</h2>
-        <p class="hint">Mediencode scannen, das Exemplar wird sofort zurückgebucht. Bei einer ISBN fragt ScanBook nach, ist das Buch mehrfach ausgeliehen, wird es unten hervorgehoben.</p>
+        <p class="hint"><button class="info-knopf" type="button" aria-expanded="false" aria-label="Mehr erfahren">i</button>Scanne den Mediencode, dann ist das Buch sofort zurückgebucht. Bei einer ISBN fragt ScanBook noch einmal nach.</p><p class="hint hint-mehr hidden">Ein Mediencode gehört zu genau einem Exemplar, deshalb geht die Rückgabe sofort. Bei einer ISBN fragt ScanBook nach. Ist das Buch mehrfach ausgeliehen, wird es unten in der Liste hervorgehoben und du wählst die richtige Person.</p>
         <form id="return-form">
           <label for="re-isbn">Buch (Mediencode oder ISBN)</label>
           <input id="re-isbn" autocomplete="off" placeholder="Buch scannen …">
@@ -2721,7 +2735,7 @@ td.titel-zelle { min-width: 220px; }
     </div>
     <div id="ansicht-verlauf" class="hidden">
     <div class="card">
-      <p class="hint">Was hat jemand gerade oder früher ausgeliehen? Auch Ausleihen ohne Schülerausweis (z. B. Lehrkräfte).</p>
+      <p class="hint">Hier siehst du, was jemand gerade oder früher ausgeliehen hat, auch ohne Ausweis.</p>
       <input id="personen-suche" placeholder="Name suchen …" autocomplete="off">
       <div class="chips" id="personen-liste"></div>
     </div>
@@ -2731,16 +2745,21 @@ td.titel-zelle { min-width: 220px; }
 
   <!-- VERWALTUNG -->
   <section id="tab-verwaltung">
+    <div class="card">
+      <h2>Darstellung</h2>
+      <p class="hint">Gilt nur für dieses Gerät.</p>
+      <div class="segment" id="thema-wahl" style="margin:0"><button type="button" data-thema="auto">Wie das Gerät</button><button type="button" data-thema="hell">Hell</button><button type="button" data-thema="dunkel">Dunkel</button></div>
+    </div>
     <div class="card nur-verwalter" id="benutzer-karte">
       <h2>Benutzer &amp; Zugänge</h2>
-      <p class="hint">Admins und Lehrkräfte bleiben dauerhaft. Zugänge der Bücherei-Kraft enden automatisch am 31.07. Gibt es danach keinen gültigen Bücherei-Zugang mehr, kann sich die neue Kraft direkt am Bücherei-PC selbst einen anlegen.</p>
+      <p class="hint"><button class="info-knopf" type="button" aria-expanded="false" aria-label="Mehr erfahren">i</button>Admin und Lehrkräfte bleiben dauerhaft. Zugänge der Bücherei-Kraft enden am 31.07., danach legt die neue Kraft am Bücherei-PC selbst einen an.</p><p class="hint hint-mehr hidden">Zugänge der Bücherei-Kraft enden automatisch am 31.07. Gibt es danach keinen gültigen Bücherei-Zugang mehr, kann sich die neue Kraft direkt am Bücherei-PC selbst einen anlegen. Du siehst sie dann hier oben und kannst sie bestätigen.</p>
       <div id="benutzer-neu"></div>
       <div class="table-wrap" style="margin-bottom:0"><table>
         <thead><tr><th>Name</th><th>Rolle</th><th>Gültig bis</th><th>Status</th><th></th></tr></thead>
         <tbody id="benutzer-liste"></tbody>
       </table></div>
       <h3 style="margin-top:22px">Neuen Zugang anlegen</h3>
-      <p class="hint">Mit einem Startpasswort, das du der Person sagst. Beim ersten Anmelden legt sie ein eigenes Passwort fest.</p>
+      <p class="hint">Du vergibst ein Startpasswort. Beim ersten Anmelden wählt die Person ein eigenes.</p>
       <form id="benutzer-form">
         <div class="form-grid">
           <div><label for="bn-name">Name</label><input id="bn-name" name="name" required autocomplete="off"></div>
@@ -2751,8 +2770,8 @@ td.titel-zelle { min-width: 220px; }
         <div class="actions"><button class="btn" type="submit">Zugang anlegen</button></div>
       </form>
       <div class="nur-admin">
-        <h3 style="margin-top:22px">🆘 Notfall-Code</h3>
-        <p class="hint">Mit dem Notfall-Code lässt sich am Bücherei-PC ein neues Admin-Passwort setzen, falls es vergessen wurde. Ausgedruckt z. B. im Sekretariat aufbewahren. Ein neuer Code macht den alten ungültig. Am PC geht es außerdem immer mit <code>python ScanBook.py --admin-reset</code>.</p>
+        <h3 style="margin-top:22px">Notfall-Code</h3>
+        <p class="hint"><button class="info-knopf" type="button" aria-expanded="false" aria-label="Mehr erfahren">i</button>Mit dem Code setzt du ein vergessenes Admin-Passwort neu. Bewahre ihn ausgedruckt im Sekretariat auf, ein neuer Code ersetzt den alten.</p><p class="hint hint-mehr hidden">Den Notfall-Code gibst du am Bücherei-PC unter „Passwort vergessen“ ein. Ein neuer Code macht den alten ungültig. Ohne Code geht es am PC außerdem immer mit <code>python ScanBook.py --admin-reset</code>.</p>
         <button class="btn secondary" type="button" id="notfall-neu">Neuen Notfall-Code erzeugen</button>
       </div>
     </div>
@@ -2771,7 +2790,7 @@ td.titel-zelle { min-width: 220px; }
           <button class="btn secondary" type="button" id="mahnbriefe-btn2">Mahnbriefe</button>
         </div>
         <h3 style="margin-top:22px">Datensicherung</h3>
-        <p class="hint" id="backup-info">Einmal täglich wird automatisch gesichert. Hier kannst du zusätzlich ein Backup erstellen.</p>
+        <p class="hint" id="backup-info">ScanBook sichert einmal am Tag automatisch.</p>
         <p class="hint hidden" id="backup-warnung" style="color:var(--danger)"></p>
         <label class="nur-admin" for="backup-ordner">Zusätzlich sichern nach (z. B. USB-Stick, OneDrive oder Netzlaufwerk)</label>
         <div class="row nur-admin">
@@ -2783,7 +2802,7 @@ td.titel-zelle { min-width: 220px; }
     </div>
     <div class="card">
       <h2>Mediencodes &amp; Etiketten</h2>
-      <p class="hint">Jedes Exemplar kann eine eigene Nummer bekommen, die als Etikett im Buch klebt. Beim Ausleihen und Zurückgeben lässt sich dann der Mediencode statt der ISBN scannen, und du siehst genau, welches Exemplar wer hat.</p>
+      <p class="hint"><button class="info-knopf" type="button" aria-expanded="false" aria-label="Mehr erfahren">i</button>Jedes Exemplar bekommt eine Nummer als Etikett. So siehst du genau, wer welches Exemplar hat.</p><p class="hint hint-mehr hidden">Die Nummer klebt als Etikett im Buch. Beim Ausleihen und Zurückgeben scannst du dann den Mediencode statt der ISBN. Das hilft vor allem, wenn ihr ein Buch mehrmals habt.</p>
       <p class="hint"><b>Eigene Etiketten verwenden:</b> den Code des Etiketts unter „Erfassen“ ins Scan-Feld scannen, danach die ISBN des Buchs. ScanBook merkt sich den Code für dieses Exemplar. Einzelne Codes lassen sich auch in der Buchvorschau eintragen.</p>
       <p class="hint" id="codes-status"></p>
       <div class="actions" style="margin-top:0">
@@ -2793,7 +2812,7 @@ td.titel-zelle { min-width: 220px; }
     </div>
     <div class="card nur-admin">
       <h2>Stammdaten &amp; Einstellungen</h2>
-      <p class="hint">Abgeschlossene Ausleihen werden nach der Löschfrist beim Programmstart automatisch gelöscht (Datenschutz).</p>
+      <p class="hint">Erledigte Ausleihen werden nach der Frist gelöscht (Datenschutz).</p>
       <form id="settings-form">
         <div class="form-grid" id="settings-fields"></div>
         <div class="actions"><button class="btn" type="submit">Speichern</button></div>
@@ -2801,13 +2820,13 @@ td.titel-zelle { min-width: 220px; }
     </div>
     <div class="card nur-admin">
       <h2>E-Mail-Versand</h2>
-      <p class="hint">Damit kannst du Rückgabe-Erinnerungen per E-Mail an die Schüler schicken (unter „Ausleihe“). ScanBook verschickt nur Mails, es liest kein Postfach. Am besten das Mail-Konto der Bücherei bei IServ oder der Schule nehmen, kein privates. Die Zugangsdaten bekommst du von der Schul-IT.</p>
+      <p class="hint"><button class="info-knopf" type="button" aria-expanded="false" aria-label="Mehr erfahren">i</button>Damit schickst du Rückgabe-Erinnerungen per Mail. Nimm das Bücherei-Konto bei IServ, kein privates. Die Zugangsdaten bekommst du von der Schul-IT.</p><p class="hint hint-mehr hidden">Die Erinnerungen verschickst du unter „Ausleihe“. ScanBook verschickt nur Mails, es liest kein Postfach. „vorname“ und „nachname“ im Adress-Muster werden durch den Namen ersetzt (ä → ae, ß → ss, Leerzeichen → Bindestrich). Platzhalter wie in der Mahnbrief-Vorlage gehen auch im Betreff, z. B. {Name} oder {Anzahl}. Der Text der Mail kommt aus deiner HTML-Vorlage im Ordner „vorlagen“.</p>
       <form id="mail-form">
         <div class="form-grid">
           <div class="full"><label for="ml-mail_muster">Muster für Schüler-Adressen</label>
             <div class="row"><input id="ml-mail_muster" name="mail_muster" class="grow" autocomplete="off" placeholder="z. B. vorname.nachname@meine-schule.de">
             <button class="btn secondary" type="button" id="mail-vorschlaege-btn">Adressen vorschlagen …</button></div>
-            <p class="hint" style="margin:4px 0 0">„vorname“ und „nachname“ werden durch den Namen ersetzt (ä → ae, ß → ss, Leerzeichen → Bindestrich). Wie die Adressen bei euch genau aussehen, siehst du in IServ.</p></div>
+            <p class="hint" style="margin:4px 0 0">Zum Beispiel vorname.nachname@schule.de, dabei wird ä zu ae und ß zu ss. Das genaue Muster siehst du in IServ.</p></div>
           <div><label for="ml-smtp_server">Mailserver (SMTP)</label><input id="ml-smtp_server" name="smtp_server" autocomplete="off"></div>
           <div class="row" style="gap:10px;align-items:end">
             <div style="width:90px"><label for="ml-smtp_port">Port</label><input id="ml-smtp_port" name="smtp_port" type="number" min="1" max="65535"></div>
@@ -2816,7 +2835,7 @@ td.titel-zelle { min-width: 220px; }
           <div><label for="ml-smtp_benutzer">Benutzername</label><input id="ml-smtp_benutzer" name="smtp_benutzer" autocomplete="off"></div>
           <div><label for="ml-mail_absender">Absender-Adresse</label><input id="ml-mail_absender" name="mail_absender" type="email" autocomplete="off"></div>
           <div class="full"><label for="ml-mail_betreff">Betreff</label><input id="ml-mail_betreff" name="mail_betreff" autocomplete="off">
-            <p class="hint" style="margin:4px 0 0">Platzhalter wie in der Mahnbrief-Vorlage gehen auch hier, z. B. {Name} oder {Anzahl}. Der Text der Mail kommt aus deiner HTML-Vorlage im Ordner „vorlagen“.</p></div>
+            <p class="hint" style="margin:4px 0 0">Platzhalter wie {Name} oder {Anzahl} funktionieren auch hier. Der Mailtext kommt aus der HTML-Vorlage.</p></div>
         </div>
         <div class="actions">
           <button class="btn" type="submit">Speichern</button>
@@ -2843,13 +2862,13 @@ td.titel-zelle { min-width: 220px; }
         <input class="grow" id="logo-link" type="url" placeholder="… oder Link zum Bild, z. B. https://meine-schule.de/logo.png" autocomplete="off">
         <button class="btn secondary" type="submit">Link übernehmen</button>
       </form>
-      <p class="hint" style="margin-top:6px">PNG, JPG, GIF, WebP oder SVG, höchstens 1 MB. Ein hochgeladenes Bild ist auch im Backup enthalten, ein Link braucht Internet.</p>
+      <p class="hint" style="margin-top:6px"><button class="info-knopf" type="button" aria-expanded="false" aria-label="Mehr erfahren">i</button>Erlaubt sind Bilder bis 1 MB, zum Beispiel PNG, JPG oder SVG.</p><p class="hint hint-mehr hidden">Erlaubt sind PNG, JPG, GIF, WebP oder SVG. Ein hochgeladenes Bild ist auch im Backup enthalten, ein Link braucht Internet.</p>
       <label class="check" style="margin-top:14px"><input type="checkbox" id="gast-katalog"> Katalog ohne Anmeldung zeigen (Gast-Ansicht)</label>
-      <p class="hint" style="margin:4px 0 0">Gäste sehen nur den Katalog mit Standort und wie viele Exemplare da sind. Ausleihen, Schülerdaten, Mediencodes und die Verwaltung bleiben hinter der Anmeldung.</p>
+      <p class="hint" style="margin:4px 0 0"><button class="info-knopf" type="button" aria-expanded="false" aria-label="Mehr erfahren">i</button>Gäste sehen nur den Katalog mit Standort und Anzahl der Exemplare.</p><p class="hint hint-mehr hidden">Ausleihen, Schülerdaten, Mediencodes und die Verwaltung bleiben hinter der Anmeldung.</p>
     </div>
     <div class="card" id="update-karte">
       <h2>Programm-Update</h2>
-      <p class="hint" id="update-text">Prüft auf GitHub, ob es eine neuere Version von ScanBook gibt. Deine Daten bleiben beim Update erhalten.</p>
+      <p class="hint" id="update-text">ScanBook sucht nach einer neuen Version. Deine Daten bleiben erhalten.</p>
       <div class="actions" style="margin-top:0">
         <button class="btn secondary" type="button" id="update-check">Nach Updates suchen</button>
         <button class="btn hidden" type="button" id="update-install">Jetzt installieren</button>
@@ -2932,7 +2951,7 @@ td.titel-zelle { min-width: 220px; }
 <dialog id="fach-scan-dialog">
   <form class="dlg-body" id="fs-form">
     <h2>Fach per Scan einräumen</h2>
-    <p class="hint">Fach wählen und dann die Bücher scannen, die dort stehen sollen (ISBN oder Mediencode). Sie werden fest in dieses Fach gestellt. ScanBook sortiert die übrigen Bücher drumherum.</p>
+    <p class="hint">Wähle ein Fach und scanne die Bücher, die fest dort stehen sollen.</p>
     <div class="fach-wahl"><select id="fs-regal" aria-label="Regal"></select><select id="fs-fach" aria-label="Fach"></select></div>
     <input class="big" id="fs-code" placeholder="Buch scannen …" autocomplete="off" style="margin-top:12px">
     <ul class="log" id="fs-log"></ul>
@@ -2957,7 +2976,7 @@ td.titel-zelle { min-width: 220px; }
 <dialog id="regal-dialog">
   <form id="regal-form" class="dlg-body">
     <h2 id="regal-dlg-titel">Regal</h2>
-    <p class="hint">„Bücher pro Fach“ ist ein ungefährer Wert. Lieber etwas weniger angeben, dann bleibt Platz für neue Bücher.</p>
+    <p class="hint">Das ist ein ungefährer Wert. Gib lieber etwas weniger an, dann bleibt Platz für neue Bücher.</p>
     <input type="hidden" name="regal_id">
     <div class="form-grid">
       <div class="full"><label for="rg-name">Name</label><input id="rg-name" name="name" placeholder="z. B. Regal 1 oder Wohnzimmer links" autocomplete="off"></div>
@@ -2969,7 +2988,7 @@ td.titel-zelle { min-width: 220px; }
     </div>
     <details id="rg-fach-details">
       <summary>Einzelne Fächer: eigene Kategorie und Anzahl Bücher</summary>
-      <p class="hint">„Wie das Regal“ = das Fach bekommt, was das Regal bekommt. Ein Fach mit eigenen Genres bekommt genau diese Bücher. Ist es voll, kommen sie in die übrigen Fächer. Bei „Bücher“ kannst du für schmale Bücher wie Mangas mehr eintragen (oder für dicke weniger).</p>
+      <p class="hint"><button class="info-knopf" type="button" aria-expanded="false" aria-label="Mehr erfahren">i</button>„Wie das Regal“: Das Fach übernimmt die Regal-Kategorie des Regals. Ist ein Fach voll, geht der Rest in die anderen Fächer.</p><p class="hint hint-mehr hidden">„Wie das Regal“ heißt: Das Fach bekommt, was das Regal bekommt. Ein Fach mit eigener Regal-Kategorie bekommt genau diese Bücher. Ist es voll, kommen sie in die übrigen Fächer. Bei „Bücher“ kannst du für schmale Bücher wie Mangas mehr eintragen (oder für dicke weniger).</p>
       <div class="fach-genres" id="rg-fach-genres"></div>
     </details>
     <p class="hint hidden" id="rg-chips-hint" style="margin:10px 0 0">Genre antippen, um es ins ausgewählte Feld zu übernehmen:</p>
@@ -2985,7 +3004,7 @@ td.titel-zelle { min-width: 220px; }
 <dialog id="kategorien-dialog">
   <form id="kategorien-form" class="dlg-body">
     <h2>Regal-Kategorien</h2>
-    <p class="hint">Diese Liste erscheint beim Erfassen, Bearbeiten und bei den Regalen als Auswahl. Wenn du einen Namen änderst, ändert er sich auch bei allen Büchern und Regalen. Farbe antippen, um sie zu ändern.</p>
+    <p class="hint">Änderst du einen Namen, ändert er sich bei allen Büchern und Regalen. Tippe auf eine Farbe, um sie zu ändern.</p>
     <div class="kat-zeilen" id="kat-zeilen"></div>
     <button class="btn small secondary" type="button" id="kat-neu">＋ Kategorie hinzufügen</button>
     <div class="actions">
@@ -2999,7 +3018,7 @@ td.titel-zelle { min-width: 220px; }
 <dialog id="umstell-text-dialog">
   <div class="dlg-body">
     <h2>Umstell-Liste als Text</h2>
-    <p class="hint">Eine Zeile pro Buch. In der Erinnerungen-App eingefügt, wird jede Zeile eine eigene Erinnerung. Die kopierten Bücher werden gleichzeitig als erledigt (umgestellt) markiert.</p>
+    <p class="hint">Jede Zeile wird eine Erinnerung. Kopierte Bücher gelten als umgestellt.</p>
     <div class="form-grid">
       <div><label for="ut-von">Neuer Platz von Regal</label><select id="ut-von"></select></div>
       <div><label for="ut-bis">bis Regal</label><select id="ut-bis"></select></div>
@@ -3050,7 +3069,7 @@ td.titel-zelle { min-width: 220px; }
 <dialog id="schueler-dialog">
   <form id="schueler-form" class="dlg-body">
     <h2 id="schueler-dlg-titel">Schüler</h2>
-    <p class="hint">Die Ausweisnummer steht als Barcode auf dem Ausweis. Leer lassen, dann vergibt ScanBook die nächste freie Nummer. Vorhandene Ausweise (z. B. vom Schülerausweis der Schule) einfach einscannen.</p>
+    <p class="hint">Lässt du das Feld leer, vergibt ScanBook die nächste freie Nummer. Vorhandene Schulausweise kannst du einfach einscannen.</p>
     <input type="hidden" name="id">
     <div class="form-grid">
       <div><label for="sc-vorname">Vorname</label><input id="sc-vorname" name="vorname" autocomplete="off"></div>
@@ -3157,7 +3176,7 @@ td.titel-zelle { min-width: 220px; }
 
     <form class="ansicht hidden" data-ansicht="einrichten" id="anm-einrichten">
       <h2>ScanBook einrichten</h2>
-      <p class="hint">Lege zuerst den Admin-Zugang an. Der Admin kann danach Zugänge für Lehrkräfte und die Bücherei-Kraft anlegen.</p>
+      <p class="hint">Lege zuerst den Admin-Zugang an. Danach legt der Admin die anderen Zugänge an.</p>
       <div><label for="ae-name">Dein Name</label><input id="ae-name" name="name" required autocomplete="name"></div>
       <div><label for="ae-benutzer">Benutzername</label><input id="ae-benutzer" name="benutzername" required autocomplete="username" autocapitalize="none"></div>
       <div><label for="ae-pw">Passwort (mind. 8 Zeichen)</label><input id="ae-pw" name="passwort" type="password" required minlength="8" autocomplete="new-password"></div>
@@ -3178,7 +3197,7 @@ td.titel-zelle { min-width: 220px; }
 
     <form class="ansicht hidden" data-ansicht="notfall" id="anm-notfall">
       <h2>Admin-Passwort vergessen</h2>
-      <p class="hint">Gib den ausgedruckten Notfall-Code ein und lege ein neues Admin-Passwort fest. Ohne Code geht es am PC mit <code>python ScanBook.py --admin-reset</code>.</p>
+      <p class="hint">Gib den Notfall-Code ein und lege ein neues Admin-Passwort fest.</p>
       <div><label for="an-code">Notfall-Code</label><input id="an-code" name="code" required autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX-XXXX"></div>
       <div><label for="an-pw">Neues Admin-Passwort (mind. 8 Zeichen)</label><input id="an-pw" name="passwort" type="password" required minlength="8" autocomplete="new-password"></div>
       <div><label for="an-pw2">Passwort wiederholen</label><input id="an-pw2" name="passwort2" type="password" required autocomplete="new-password"></div>
@@ -3187,10 +3206,10 @@ td.titel-zelle { min-width: 220px; }
     </form>
 
     <div class="ansicht hidden" data-ansicht="code">
-      <h2>🆘 Dein Notfall-Code</h2>
+      <h2>Dein Notfall-Code</h2>
       <p class="hint" id="anm-code-text"></p>
       <div class="notfall-code" id="anm-code"></div>
-      <p class="hint">Bitte ausdrucken oder aufschreiben und sicher aufbewahren, z. B. im Sekretariat. Der Code wird nur dieses eine Mal angezeigt.</p>
+      <p class="hint">Drucke den Code jetzt aus, er wird nur einmal angezeigt.</p>
       <div class="actions">
         <button class="btn secondary" type="button" id="anm-code-drucken">Drucken</button>
         <button class="btn" type="button" id="anm-code-weiter" style="margin-left:auto">Notiert, weiter</button>
@@ -3320,6 +3339,23 @@ function speicherLesen(name, standard) {
 function speicherSchreiben(name, wert) {
   try { localStorage.setItem(name, wert); } catch { /* egal */ }
 }
+// --- Darstellung: Hell / Dunkel / wie das Gerät (pro Gerät gemerkt) ---
+function setzeThema(thema) {
+  if (thema === "hell" || thema === "dunkel") document.documentElement.dataset.thema = thema;
+  else delete document.documentElement.dataset.thema;
+  document.querySelectorAll("#thema-wahl button").forEach((b) => b.classList.toggle("active", b.dataset.thema === (thema || "auto")));
+}
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("#thema-wahl button");
+  if (t) { speicherSchreiben("sb-thema", t.dataset.thema); setzeThema(t.dataset.thema); return; }
+  const k = e.target.closest(".info-knopf");
+  if (!k) return;
+  const mehr = k.closest(".hint")?.nextElementSibling;
+  if (!mehr?.classList.contains("hint-mehr")) return;
+  const auf = mehr.classList.toggle("hidden") === false;
+  k.setAttribute("aria-expanded", auf ? "true" : "false");
+});
+setzeThema(speicherLesen("sb-thema", "auto"));
 // Cover: gespeicherte Adresse, sonst Open Library und DNB nach ISBN fragen
 function coverQuellen(b) {
   return [b.cover_url, b.isbn && `https://covers.openlibrary.org/b/isbn/${b.isbn}-M.jpg?default=false`,
@@ -3522,7 +3558,7 @@ function zeigePlatz(b) {
   } else if (b.kein_platz === "voll") {
     box.textContent = `Für „${b.titel}“ ist in den passenden Regalen kein Platz mehr. Lege im Tab „Regale“ ein Fach oder Regal dazu.`;
   } else if (b.kein_platz === "kein_regal") {
-    box.textContent = `Für das Genre von „${b.titel}“ gibt es noch kein Regal. Lege im Tab „Regale“ eins an (oder eins ohne Genres für alle übrigen Bücher).`;
+    box.textContent = `Für das Genre von „${b.titel}“ gibt es noch kein Regal. Lege im Tab „Regale“ eins an (oder eins ohne Regal-Kategorie für alle übrigen Bücher).`;
   } else {
     box.classList.add("hidden");
     return;
@@ -3691,7 +3727,7 @@ async function ladeCodesStatus() {
   $("#etiketten-drucken").disabled = !st.ungedruckt;
 }
 $("#codes-erzeugen").addEventListener("click", () => {
-  if (!confirm("Für alle Exemplare ohne Mediencode eine neue Nummer erzeugen? Die Etiketten druckst du danach mit „Neue Etiketten drucken“.")) return;
+  if (!confirm("Mediencodes für alle Exemplare ohne Code erzeugen?")) return;
   versuche(async () => {
     const r = await post("codes_erzeugen");
     toast(`${r.codes.length} Mediencode${r.codes.length === 1 ? "" : "s"} erzeugt`);
@@ -4175,7 +4211,7 @@ $("#pv-codes-erzeugen").addEventListener("click", () => versuche(async () => {
 $("#pv-etiketten").addEventListener("click", () => drucken("etiketten", { isbn: aktuelleIsbn }));
 $("#pv-codes").addEventListener("click", (e) => {
   const d = e.target.dataset;
-  if (d.codeLoeschen && confirm(`Mediencode ${d.codeLoeschen} löschen? Das Exemplar bleibt im Bestand, nur ohne Code.`)) {
+  if (d.codeLoeschen && confirm(`Mediencode ${d.codeLoeschen} löschen? Das Buch bleibt im Bestand.`)) {
     versuche(async () => { await post("exemplar_loeschen", { code: d.codeLoeschen }); toast("Code gelöscht"); await oeffneVorschau(aktuelleIsbn); });
   }
   if (d.ausmustern && confirm(`Exemplar ${d.ausmustern} ausmustern (verloren oder kaputt)? Der Bestand sinkt um eins.`)) {
@@ -4346,7 +4382,7 @@ function zeichneRegale(d) {
       <div class="regal-kopf">
         <div class="grow"><b class="${nameTreffer ? "treffer" : ""}">${esc(r.name)}</b>
           <div class="sub">${r.faecher} Fächer × ${r.fach_kapazitaet.some(Boolean) ? `${r.kapazitaet} Bücher (einzelne Fächer anders)` : `${r.kapazitaet} Bücher`} · belegt ${belegt}/${platz} · ${regalGenreText(r)}</div></div>
-        <button class="btn small secondary" data-hoch="${r.id}" ${i === 0 ? "disabled" : ""} title="Nach vorne (wird bei gleichen Genres zuerst gefüllt)">↑</button>
+        <button class="btn small secondary" data-hoch="${r.id}" ${i === 0 ? "disabled" : ""} title="Nach vorne (wird bei gleicher Regal-Kategorie zuerst gefüllt)">↑</button>
         <button class="btn small secondary" data-runter="${r.id}" ${i === anzahl - 1 ? "disabled" : ""} title="Nach hinten">↓</button>
         <button class="btn small secondary" data-drucken="${r.id}" title="Dieses Regal als Liste drucken">Drucken</button>
         <button class="btn small secondary" data-bearbeiten="${r.id}">Bearbeiten</button>
@@ -4519,7 +4555,7 @@ $("#kat-zeilen").addEventListener("click", (e) => {
   const weg = e.target.closest(".kat-weg");
   if (!weg) return;
   const name = weg.previousElementSibling, farbe = name.previousElementSibling;
-  if (name.dataset.alt && !confirm(`„${name.dataset.alt}“ aus der Liste nehmen? Bücher mit dieser Kategorie behalten sie, bis du eine neue auswählst.`)) return;
+  if (name.dataset.alt && !confirm(`„${name.dataset.alt}“ entfernen? Die Bücher behalten sie vorerst.`)) return;
   farbe.remove(); name.remove(); weg.remove();
 });
 $("#kat-close").addEventListener("click", () => $("#kategorien-dialog").close());
@@ -4765,7 +4801,7 @@ $("#regale-liste").addEventListener("click", (e) => {
     zeichneRegale(await post("regal_move", { id: Number(d.hoch || d.runter), richtung: d.hoch ? "hoch" : "runter" })));
   if (d.loeschen) {
     const r = regalDaten.regale.find((x) => x.id === Number(d.loeschen));
-    if (confirm(`Regal „${r.name}“ löschen? Die Bücher bleiben im Katalog und werden auf die anderen Regale verteilt.`))
+    if (confirm(`Regal „${r.name}“ löschen? Die Bücher kommen in die anderen Regale.`))
       versuche(async () => { zeichneRegale(await post("regal_delete", { id: r.id })); toast("Regal gelöscht"); });
   }
 });
@@ -4826,7 +4862,7 @@ $("#update-hinweis").addEventListener("click", () => {
   $("#update-karte").scrollIntoView({ behavior: "smooth" });
 });
 $("#update-install").addEventListener("click", () => {
-  if (!confirm("Update jetzt installieren? ScanBook startet danach neu, die Seite lädt sich von selbst neu.")) return;
+  if (!confirm("Update installieren? ScanBook startet neu.")) return;
   versuche(async () => {
     const knopf = $("#update-install");
     knopf.disabled = true;
@@ -5194,7 +5230,7 @@ $("#schueler-form").addEventListener("submit", (e) => {
 });
 $("#sc-loeschen").addEventListener("click", () => {
   const form = $("#schueler-form");
-  if (!confirm(`${form.vorname.value} ${form.nachname.value} löschen? Frühere Ausleihen bleiben mit Namen in der Historie.`)) return;
+  if (!confirm(`${form.vorname.value} ${form.nachname.value} löschen? Frühere Ausleihen bleiben im Verlauf.`)) return;
   versuche(async () => {
     await post("schueler_delete", { id: Number(form.id.value) });
     toast("Schüler gelöscht");
@@ -5292,7 +5328,7 @@ $("#backup-btn").addEventListener("click", () => versuche(async () => {
 }));
 function zeigeBackups(d) {
   const zeit = d.letztes ? new Date(d.letztes).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" }) : "";
-  $("#backup-info").textContent = `Einmal täglich wird automatisch gesichert, die letzten ${d.behalten} Tage bleiben erhalten. `
+  $("#backup-info").textContent = `ScanBook sichert einmal am Tag automatisch, die letzten ${d.behalten} Tage bleiben erhalten. `
     + (zeit ? `Letztes Backup: ${zeit} · ${d.anzahl} Backup${d.anzahl === 1 ? "" : "s"} im Ordner „backups“.` : "Noch kein Backup vorhanden.");
   if (document.activeElement !== $("#backup-ordner")) $("#backup-ordner").value = d.zweiter_ordner;
   $("#backup-warnung").classList.toggle("hidden", !d.kopie_fehler);
@@ -5427,7 +5463,7 @@ $("#mail-pw-speichern-btn").addEventListener("click", () => versuche(async () =>
   if (!passwort) { toast("Bitte das Passwort eingeben.", true); $("#ml-passwort").focus(); return; }
   zeigePasswortInfo(await post("mail_passwort_speichern", { passwort }));
   $("#ml-passwort").value = "";
-  toast("Passwort verschlüsselt gespeichert. Am besten gleich eine Test-Mail senden.");
+  toast("Das Passwort ist gespeichert. Schick am besten gleich eine Test-Mail.");
 }));
 
 // Adressen nach Muster vorschlagen
