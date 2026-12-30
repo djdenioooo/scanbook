@@ -28,7 +28,7 @@ from email.message import EmailMessage
 from email.utils import formataddr, make_msgid
 
 # 🏷️ PROGRAMMVERSION – bei jeder neuen Version auf GitHub erhöhen, sonst wird kein Update erkannt!
-VERSION = "2.27.0"
+VERSION = "2.28.0"
 
 # 🔑 OPTIONAL: GOOGLE API KEY ALS UMGEBUNGSVARIABLE SETZEN (ohne Schlüssel gibt es weniger Abfragen pro Tag).
 # Keinen Schlüssel hier eintragen – die Datei ist öffentlich auf GitHub!
@@ -251,7 +251,7 @@ def lies_isbn(prompt):
         return None
     isbn = normalize_isbn(eingabe)
     if not isbn:
-        print("❌ Ungültige ISBN – die Prüfziffer stimmt nicht. Bitte erneut scannen oder eingeben.")
+        print("❌ Ungültige ISBN: Die Prüfziffer stimmt nicht. Bitte erneut scannen oder eingeben.")
     return isbn
 
 
@@ -295,7 +295,7 @@ def update_suchen():
     remote_code = hole_update_datei(ref, "ScanBook.py")
     remote_version = lies_version(remote_code)
     if not remote_version:
-        raise ValueError("Die Datei auf GitHub enthält keine Versionsnummer – Update wird nicht installiert.")
+        raise ValueError("Die Datei auf GitHub enthält keine Versionsnummer. Update wird nicht installiert.")
     if version_tupel(remote_version) <= version_tupel(VERSION):
         return remote_version, quelle, None
 
@@ -305,7 +305,7 @@ def update_suchen():
         try:
             compile(code, datei, "exec")
         except SyntaxError as e:
-            raise ValueError(f"Die neue Version ist fehlerhaft ({e}) – Update wird nicht installiert.")
+            raise ValueError(f"Die neue Version ist fehlerhaft ({e}). Update wird nicht installiert.")
         neue_dateien.append((os.path.join(BASE_DIR, datei), backup_praefix, code))
     return remote_version, quelle, neue_dateien
 
@@ -2340,10 +2340,10 @@ def regalliste_importieren(daten, uebernehmen=False):
         b = buch_finden(zeile)
         beschreibung = wert(zeile, "titel") or wert(zeile, "isbn")
         if not b:
-            fehler.append(f"Zeile {nr}: „{beschreibung}“ gibt es nicht im Katalog – übersprungen.")
+            fehler.append(f"Zeile {nr}: „{beschreibung}“ gibt es nicht im Katalog, übersprungen.")
             continue
         if b["isbn"] in gesehen:
-            fehler.append(f"Zeile {nr}: „{b['titel']}“ steht mehrmals in der Liste – nur die erste Zeile zählt.")
+            fehler.append(f"Zeile {nr}: „{b['titel']}“ steht mehrmals in der Liste, nur die erste Zeile zählt.")
             continue
         gesehen.add(b["isbn"])
         p = plan["buecher"].get(b["isbn"], {})
@@ -2356,10 +2356,10 @@ def regalliste_importieren(daten, uebernehmen=False):
             fach = re.search(r"\d+", fach_text)
             fach = int(fach.group(0)) if fach else 0
             if not regal:
-                fehler.append(f"Zeile {nr}: Regal „{regal_text}“ gibt es nicht – Platz von „{b['titel']}“ bleibt, wie er ist."
-                              if regal_text else f"Zeile {nr}: Bei „{b['titel']}“ fehlt das Regal – Platz bleibt, wie er ist.")
+                fehler.append(f"Zeile {nr}: Regal „{regal_text}“ gibt es nicht. Platz von „{b['titel']}“ bleibt, wie er ist."
+                              if regal_text else f"Zeile {nr}: Bei „{b['titel']}“ fehlt das Regal. Platz bleibt, wie er ist.")
             elif not 1 <= fach <= regal["faecher"]:
-                fehler.append(f"Zeile {nr}: „{regal['name']}“ hat kein Fach „{fach_text}“ (1–{regal['faecher']}) – "
+                fehler.append(f"Zeile {nr}: „{regal['name']}“ hat kein Fach „{fach_text}“ (1–{regal['faecher']}). "
                               f"Platz von „{b['titel']}“ bleibt, wie er ist.")
             else:
                 neu = (regal["id"], fach)
@@ -2375,8 +2375,8 @@ def regalliste_importieren(daten, uebernehmen=False):
         if kat is not None and lose(kat) != lose(b["kategorie"]):
             gefunden = kategorie_finden(kat, namen) or nach_lose.get(lose(kat), "")
             if kat and not gefunden:
-                fehler.append(f"Zeile {nr}: Kategorie „{kat}“ steht nicht in der Liste der Regal-Kategorien – "
-                              f"bei „{b['titel']}“ bleibt „{b['kategorie'] or 'keine'}“.")
+                fehler.append(f"Zeile {nr}: Kategorie „{kat}“ steht nicht in der Liste der Regal-Kategorien. "
+                              f"Bei „{b['titel']}“ bleibt „{b['kategorie'] or 'keine'}“.")
             else:
                 aenderung["felder"]["kategorie"] = (b["kategorie"], gefunden)
         genre = wert(zeile, "genre")
@@ -2688,7 +2688,7 @@ def scan_and_add():
 
             isbn = normalize_isbn(eingabe)
             if not isbn:
-                print("❌ Ungültige ISBN – die Prüfziffer stimmt nicht. Bitte erneut scannen.")
+                print("❌ Ungültige ISBN: Die Prüfziffer stimmt nicht. Bitte erneut scannen.")
                 continue
 
             vorhanden = lade_buch(isbn)
@@ -3171,14 +3171,14 @@ def exemplar_entfernen(isbn, code=None):
             raise ValueError("Dieses Buch ist nicht im Katalog.")
         gesamt, verfuegbar = row
         if gesamt <= 1:
-            raise ValueError("Das ist das letzte Exemplar – bitte stattdessen das Buch löschen.")
+            raise ValueError("Das ist das letzte Exemplar. Bitte stattdessen das Buch löschen.")
         if code:
             if conn.execute("SELECT 1 FROM ausleihen WHERE exemplar = ? AND status = 'aktiv'", (code,)).fetchone():
                 raise ValueError("Dieses Exemplar ist gerade ausgeliehen.")
             if not conn.execute("DELETE FROM exemplare WHERE code = ? AND isbn = ?", (code, isbn)).rowcount:
                 raise ValueError("Dieser Mediencode gehört nicht zu diesem Buch.")
         elif conn.execute("SELECT COUNT(*) FROM exemplare WHERE isbn = ?", (isbn,)).fetchone()[0] >= gesamt:
-            raise ValueError("Alle Exemplare haben einen Mediencode – bitte den Code des Exemplars angeben, das entfernt wird.")
+            raise ValueError("Alle Exemplare haben einen Mediencode. Bitte den Code des Exemplars angeben, das entfernt wird.")
         if verfuegbar <= 0:
             raise ValueError("Alle Exemplare sind ausgeliehen. Erst nach einer Rückgabe kann eins entfernt werden.")
         conn.execute("UPDATE buecher SET anzahl_gesamt = anzahl_gesamt - 1, anzahl_verfuegbar = anzahl_verfuegbar - 1 "
@@ -3274,7 +3274,7 @@ def lies_buchcode(prompt):
         return treffer[1], treffer[2]
     if treffer and treffer[0] == "isbn":
         return treffer[1], None
-    print("❌ Unbekannter Code bzw. ungültige ISBN – die Prüfziffer stimmt nicht. Bitte erneut scannen.")
+    print("❌ Unbekannter Code bzw. ungültige ISBN: Die Prüfziffer stimmt nicht. Bitte erneut scannen.")
     return None, None
 
 
@@ -3327,7 +3327,7 @@ def ausleihen_zum_code(eingabe):
     Beim Mediencode genau dieses Exemplar; wurde es per ISBN ausgeliehen, die Ausleihen dieses Buchs ohne Code."""
     treffer = code_aufloesen(eingabe)
     if not treffer or treffer[0] == "schueler":
-        raise ValueError("Unbekannter Code bzw. ungültige ISBN – die Prüfziffer stimmt nicht.")
+        raise ValueError("Unbekannter Code bzw. ungültige ISBN: Die Prüfziffer stimmt nicht.")
     typ, isbn, code = treffer
     with db_connection() as conn:
         if typ == "exemplar":
