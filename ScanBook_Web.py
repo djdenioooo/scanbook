@@ -1394,17 +1394,17 @@ DRUCK_CSS = """
 body { margin: 0; font: 13px/1.3 -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif; color: #000; background: #f2f2f7; }
 .leiste { position: sticky; top: 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 12px 20px; background: rgba(255,255,255,.92); border-bottom: .5px solid rgba(60,60,67,.2); }
 .leiste .grow { flex: 1; min-width: 200px; color: rgba(60,60,67,.7); }
-.leiste button { font: inherit; font-weight: 600; border: 0; border-radius: 10px; padding: 8px 16px; background: #007aff; color: #fff; cursor: pointer; }
-.leiste button.zweit { background: rgba(118,118,128,.12); color: #007aff; }
-.leiste a.knopf { font-weight: 600; border-radius: 10px; padding: 8px 16px; background: rgba(118,118,128,.12); color: #007aff; text-decoration: none; }
+.leiste button { font: inherit; font-weight: 600; border: 0; border-radius: 10px; padding: 8px 16px; background: #2d6a4f; color: #fff; cursor: pointer; }
+.leiste button.zweit { background: rgba(118,118,128,.12); color: #2d6a4f; }
+.leiste a.knopf { font-weight: 600; border-radius: 10px; padding: 8px 16px; background: rgba(118,118,128,.12); color: #2d6a4f; text-decoration: none; }
 .blatt { width: 210mm; height: 297mm; margin: 16px auto; background: #fff; display: grid; align-content: start; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,.1); break-after: page; }
 .barcode { display: block; width: 100%; fill: #000; }
 .leer { padding: 40px; text-align: center; color: rgba(60,60,67,.7); }
 /* Schülerausweise im Scheckkartenformat, 10 pro A4-Seite */
 .ausweise { grid-template-columns: repeat(2, 85.6mm); grid-auto-rows: 54mm; gap: 3mm 8mm; padding: 7mm 15.4mm; }
 .ausweis { border: .3mm dashed #bbb; border-radius: 3.2mm; padding: 4mm 5mm 3mm; display: flex; flex-direction: column; overflow: hidden; break-inside: avoid; }
-.ausweis .kopf { display: flex; justify-content: space-between; gap: 4mm; font-size: 8pt; color: #555; border-bottom: .3mm solid #007aff; padding-bottom: 1.5mm; }
-.ausweis .kopf b { color: #007aff; }
+.ausweis .kopf { display: flex; justify-content: space-between; gap: 4mm; font-size: 8pt; color: #555; border-bottom: .3mm solid #2d6a4f; padding-bottom: 1.5mm; }
+.ausweis .kopf b { color: #2d6a4f; }
 .ausweis .name { font-size: 14pt; font-weight: 700; margin-top: 2.5mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ausweis .klasse { font-size: 10pt; color: #333; }
 .ausweis .barcode { height: 12mm; margin-top: auto; }
@@ -1424,7 +1424,7 @@ body { margin: 0; font: 13px/1.3 -apple-system, BlinkMacSystemFont, "Helvetica N
 .liste th { text-align: left; font-size: 8pt; text-transform: uppercase; letter-spacing: .04em; color: #555; border-bottom: .4mm solid #000; padding: 1.5mm 2mm; }
 .liste td { border-bottom: .2mm solid #ddd; padding: 1.2mm 2mm; vertical-align: top; }
 .liste tr { break-inside: avoid; }
-.liste tr.fach td { background: #eef3ff; font-weight: 700; border-bottom: .3mm solid #007aff; padding-top: 2.5mm; }
+.liste tr.fach td { background: #e8f3ec; font-weight: 700; border-bottom: .3mm solid #2d6a4f; padding-top: 2.5mm; }
 .liste tr.fach .sub { font-weight: 400; color: #555; margin-left: 2mm; }
 .liste .haken { width: 6mm; color: #999; }
 .liste .anz { width: 8mm; text-align: right; }
@@ -1987,21 +1987,21 @@ HTML = r"""<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ScanBook</title>
 <script>try { const t = localStorage.getItem("sb-thema"); if (t === "hell" || t === "dunkel") document.documentElement.dataset.thema = t; } catch (e) {}</script>
-<link rel="icon" id="favicon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='112' fill='%23234a70'/><path d='M92 170Q172 140 250 176V386Q172 352 92 378Z' fill='%23fff'/><path d='M420 170Q340 140 262 176V386Q340 352 420 378Z' fill='%23fff'/><rect x='68' y='252' width='376' height='24' rx='12' fill='%23ff5a4e'/></svg>">
+<link rel="icon" id="favicon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='112' fill='%231f4a35'/><path d='M92 170Q172 140 250 176V386Q172 352 92 378Z' fill='%23fff'/><path d='M420 170Q340 140 262 176V386Q340 352 420 378Z' fill='%23fff'/><rect x='68' y='252' width='376' height='24' rx='12' fill='%23e0a43a'/></svg>">
 <style>
 /* Farben nach der 60-30-10-Regel, abgeleitet vom Logo:
-   60 % neutral (helles Grau/Weiß bzw. Schwarz/Dunkelgrau), 30 % Nachtblau (Seitenleiste, Überschriften,
-   Knöpfe, Links, Auswahl), 10 % Koralle (nur Markierungen: aktiver Tab, Fortschritt, Treffer, Anmelden als Gast).
+   60 % neutral (helles Grau/Weiß bzw. Schwarz/Dunkelgrau), 30 % Dunkelgrün (Seitenleiste, Überschriften,
+   Knöpfe, Links, Auswahl), 10 % Gold (nur Markierungen: aktiver Tab, Fortschritt, Treffer, Anmelden als Gast).
    Rot bleibt allein für Fehler/Löschen. Keine Verläufe, kein Milchglas. */
 :root {
   --bg: #f2f2f7; --surface: #ffffff; --surface-2: #f2f2f7; --fill: rgba(118, 118, 128, .12); --border: rgba(60, 60, 67, .18);
-  --text: #000000; --muted: rgba(60, 60, 67, .6); --accent: #24507f; --accent-hover: #1b3d63; --accent-soft: rgba(36, 80, 127, .1);
-  --akzent: #e0483c; --tinte: #173452; --knopf: #24507f; --knopf-hover: #1b3d63;
+  --text: #000000; --muted: rgba(60, 60, 67, .6); --accent: #2d6a4f; --accent-hover: #24573f; --accent-soft: rgba(45, 106, 79, .1);
+  --akzent: #b7791f; --tinte: #1b3a2a; --knopf: #2d6a4f; --knopf-hover: #24573f;
   --danger: #d70015; --danger-soft: rgba(215, 0, 21, .1); --warn: #c77c00; --warn-soft: rgba(255, 149, 0, .14); --ok: #248a3d; --ok-soft: rgba(52, 199, 89, .14);
   --bar: #ffffff;
-  /* Seitenleiste in Nachtblau, passend zum Logo */
-  --side: #1c3354; --side-text: rgba(255, 255, 255, .86); --side-muted: rgba(255, 255, 255, .55);
-  --side-icon: #8fb4ff; --side-hover: rgba(255, 255, 255, .08); --side-active: rgba(255, 255, 255, .15); --marke: #ff5a4e;
+  /* Seitenleiste in Dunkelgrün, passend zum Logo */
+  --side: #1f3d2c; --side-text: rgba(255, 255, 255, .86); --side-muted: rgba(255, 255, 255, .55);
+  --side-icon: #9fd4b5; --side-hover: rgba(255, 255, 255, .08); --side-active: rgba(255, 255, 255, .15); --marke: #e0a43a;
   --shadow: none; --segment-aktiv: #ffffff;
   --radius: 12px;
   color-scheme: light;
@@ -2010,19 +2010,19 @@ HTML = r"""<!doctype html>
 @media (prefers-color-scheme: dark) {
   :root:not([data-thema="hell"]) {
     --bg: #000000; --surface: #1c1c1e; --surface-2: #2c2c2e; --fill: rgba(118, 118, 128, .24); --border: rgba(84, 84, 88, .6);
-    --text: #ffffff; --muted: rgba(235, 235, 245, .6); --accent: #8fb4ff; --accent-hover: #b3ccff; --accent-soft: rgba(143, 180, 255, .16);
-    --akzent: #ff6a5c; --tinte: #ffffff; --knopf: #2f6aa8; --knopf-hover: #3b7bbf;
+    --text: #ffffff; --muted: rgba(235, 235, 245, .6); --accent: #9fd4b5; --accent-hover: #bfe3cd; --accent-soft: rgba(159, 212, 181, .16);
+    --akzent: #f0b54f; --tinte: #ffffff; --knopf: #3a7d5c; --knopf-hover: #47906b;
     --danger: #ff453a; --danger-soft: rgba(255, 69, 58, .2); --warn: #ff9f0a; --warn-soft: rgba(255, 159, 10, .18); --ok: #30d158; --ok-soft: rgba(48, 209, 88, .18);
-    --bar: #1c1c1e; --side: #13233b; --segment-aktiv: #636366;
+    --bar: #1c1c1e; --side: #142a1f; --segment-aktiv: #636366;
     color-scheme: dark;
   }
 }
 :root[data-thema="dunkel"] {
   --bg: #000000; --surface: #1c1c1e; --surface-2: #2c2c2e; --fill: rgba(118, 118, 128, .24); --border: rgba(84, 84, 88, .6);
-  --text: #ffffff; --muted: rgba(235, 235, 245, .6); --accent: #8fb4ff; --accent-hover: #b3ccff; --accent-soft: rgba(143, 180, 255, .16);
-  --akzent: #ff6a5c; --tinte: #ffffff; --knopf: #2f6aa8; --knopf-hover: #3b7bbf;
+  --text: #ffffff; --muted: rgba(235, 235, 245, .6); --accent: #9fd4b5; --accent-hover: #bfe3cd; --accent-soft: rgba(159, 212, 181, .16);
+  --akzent: #f0b54f; --tinte: #ffffff; --knopf: #3a7d5c; --knopf-hover: #47906b;
   --danger: #ff453a; --danger-soft: rgba(255, 69, 58, .2); --warn: #ff9f0a; --warn-soft: rgba(255, 159, 10, .18); --ok: #30d158; --ok-soft: rgba(48, 209, 88, .18);
-  --bar: #1c1c1e; --side: #13233b; --segment-aktiv: #636366;
+  --bar: #1c1c1e; --side: #142a1f; --segment-aktiv: #636366;
   color-scheme: dark;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -2429,7 +2429,7 @@ td.titel-zelle { min-width: 220px; }
 .cover-titel { font: 700 15px/1.2 Georgia, "Times New Roman", serif; letter-spacing: 0; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .cover-autor { font-size: 11px; opacity: .9; text-transform: uppercase; letter-spacing: .06em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .cover.mit-band .cover-text { padding-top: 38px; }
-.cover-band { position: absolute; z-index: 3; top: 11px; left: 17px; background: rgba(255, 255, 255, .92); color: #16263f; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 1px 7px; }
+.cover-band { position: absolute; z-index: 3; top: 11px; left: 17px; background: rgba(255, 255, 255, .92); color: #1b3a2a; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 1px 7px; }
 /* Serie: als Stapel, aufgeklappt mit Rahmen */
 .stapel { position: relative; isolation: isolate; margin-bottom: 8px; }
 .stapel::before, .stapel::after { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: 4px 10px 10px 4px; }
@@ -2459,12 +2459,12 @@ td.titel-zelle { min-width: 220px; }
   <div class="header-inner">
     <div class="brand">
       <svg class="logo" viewBox="0 0 512 512" aria-hidden="true">
-        <defs><linearGradient id="logo-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b5c8a"/><stop offset="1" stop-color="#173452"/></linearGradient>
+        <defs>
         <clipPath id="logo-seiten"><path d="M92 170Q172 140 250 176V386Q172 352 92 378Z"/><path d="M420 170Q340 140 262 176V386Q340 352 420 378Z"/></clipPath></defs>
-        <rect width="512" height="512" rx="112" fill="url(#logo-bg)"/>
+        <rect width="512" height="512" rx="112" fill="#1f4a35"/>
         <path d="M92 170Q172 140 250 176V386Q172 352 92 378Z" fill="#fff"/><path d="M420 170Q340 140 262 176V386Q340 352 420 378Z" fill="#fff"/>
-        <g clip-path="url(#logo-seiten)" fill="#173452"><rect x="118" y="196" width="8" height="150"/><rect x="132" y="196" width="4" height="150"/><rect x="142" y="196" width="12" height="150"/><rect x="160" y="196" width="4" height="150"/><rect x="170" y="196" width="6" height="150"/><rect x="182" y="196" width="10" height="150"/><rect x="198" y="196" width="4" height="150"/><rect x="208" y="196" width="8" height="150"/><rect x="222" y="196" width="4" height="150"/><rect x="286" y="196" width="4" height="150"/><rect x="296" y="196" width="10" height="150"/><rect x="312" y="196" width="4" height="150"/><rect x="322" y="196" width="8" height="150"/><rect x="336" y="196" width="12" height="150"/><rect x="354" y="196" width="4" height="150"/><rect x="364" y="196" width="6" height="150"/><rect x="376" y="196" width="10" height="150"/></g>
-        <rect x="68" y="258" width="376" height="12" rx="6" fill="#ff5a4e" opacity=".35"/><rect x="68" y="260" width="376" height="8" rx="4" fill="#ff5a4e"/>
+        <g clip-path="url(#logo-seiten)" fill="#1b3a2a"><rect x="118" y="196" width="8" height="150"/><rect x="132" y="196" width="4" height="150"/><rect x="142" y="196" width="12" height="150"/><rect x="160" y="196" width="4" height="150"/><rect x="170" y="196" width="6" height="150"/><rect x="182" y="196" width="10" height="150"/><rect x="198" y="196" width="4" height="150"/><rect x="208" y="196" width="8" height="150"/><rect x="222" y="196" width="4" height="150"/><rect x="286" y="196" width="4" height="150"/><rect x="296" y="196" width="10" height="150"/><rect x="312" y="196" width="4" height="150"/><rect x="322" y="196" width="8" height="150"/><rect x="336" y="196" width="12" height="150"/><rect x="354" y="196" width="4" height="150"/><rect x="364" y="196" width="6" height="150"/><rect x="376" y="196" width="10" height="150"/></g>
+        <rect x="68" y="258" width="376" height="12" rx="6" fill="#e0a43a" opacity=".35"/><rect x="68" y="260" width="376" height="8" rx="4" fill="#e0a43a"/>
       </svg>
       <h1>ScanBook</h1><span class="bib" id="bib-name"></span><span class="version" id="version"></span><button class="btn small hidden" type="button" id="update-hinweis"></button>
     </div>
