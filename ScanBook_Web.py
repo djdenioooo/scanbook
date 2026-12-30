@@ -541,6 +541,23 @@ def api_logo_save(body):
     return {"logo": logo_adresse()}
 
 
+# --- FUNKTIONEN EIN/AUS: Ausgeschaltetes verschwindet aus der Oberfläche, die Daten bleiben ---
+FUNKTIONEN = [("regale", "Regale und Standorte"), ("bufdi", "Bücherei-Kraft mit Zugang bis zum 31.07."),
+              ("mahnbriefe", "Mahnbriefe"), ("mail", "E-Mail-Erinnerungen")]
+
+
+def funktionen():
+    return {key: sb.get_einstellung("funktion_" + key, "1") != "0" for key, _ in FUNKTIONEN}
+
+
+def api_funktionen_save(body):
+    werte = body.get("werte") or {}
+    for key, _ in FUNKTIONEN:
+        if key in werte:
+            sb.set_einstellung("funktion_" + key, "1" if werte[key] else "0")
+    return {"funktionen": funktionen()}
+
+
 def api_gast_save(body):
     sb.set_einstellung(GAST_KATALOG, "1" if body.get("an") else "0")
     return {"gast_katalog": gast_erlaubt()}
@@ -973,12 +990,13 @@ def api_anmeldung(h, _):
         "eingerichtet": sb.gibt_es_benutzer(),
         "benutzer": benutzer_daten(h.benutzer) if h.benutzer else None,
         "lokal": lokal,
-        "bufdi_frei": lokal and sb.buecherei_zugang_frei(),
+        "bufdi_frei": lokal and funktionen()["bufdi"] and sb.buecherei_zugang_frei(),
         "stichtag": sb.naechster_stichtag().isoformat(),
         "bib_name": sb.get_einstellung("bib_name", "Schulbibliothek"),
         "version": sb.VERSION,
         "logo": logo_adresse(),
         "gast_katalog": gast_erlaubt(),
+        "funktionen": funktionen(),
     }
 
 
@@ -1028,6 +1046,8 @@ def api_einrichten(h, body):
 
 def api_bufdi_anlegen(h, body):
     """Neue Bücherei-Kraft legt sich selbst an – nur am Bücherei-PC und nur, wenn kein gültiger Bücherei-Zugang da ist."""
+    if not funktionen()["bufdi"]:
+        raise ApiFehler("Diese Funktion ist ausgeschaltet. Bitte beim Admin melden.", 403)
     nur_lokal(h, "Einen eigenen Zugang anlegen")
     with konto_sperre:
         if not sb.buecherei_zugang_frei():
@@ -1351,6 +1371,8 @@ def api_mail_erinnerungen(_):
 
 
 def api_mail_senden(body):
+    if not funktionen()["mail"]:
+        raise ApiFehler("E-Mail-Erinnerungen sind ausgeschaltet (Verwaltung → Funktionen).")
     ids = body.get("ids")
     if not isinstance(ids, list) or not all(isinstance(i, int) for i in ids):
         raise ApiFehler("Ungültige Anfrage.")
@@ -1729,6 +1751,7 @@ POST_ROUTEN = {
     "book_create": api_book_create,
     "book_update": api_book_update,
     "book_cover": api_book_cover,
+    "funktionen": api_funktionen_save,
     "book_remove_copy": api_book_remove_copy,
     "book_delete": api_book_delete,
     "book_refresh": api_book_refresh,
@@ -1790,7 +1813,7 @@ KONTO_POST = {
 }
 OHNE_ANMELDUNG = {"anmeldung", "login", "logout", "einrichten", "bufdi_anlegen", "notfall"}
 VOR_PASSWORTWECHSEL = OHNE_ANMELDUNG | {"passwort_aendern"}  # mehr geht erst nach eigenem Passwort
-NUR_ADMIN_POST = {"rueckgabedatum", "settings", "backup_ordner", "notfall_neu", "logo", "gast", "mail_settings", "mail_test", "mail_adressen",
+NUR_ADMIN_POST = {"funktionen", "rueckgabedatum", "settings", "backup_ordner", "notfall_neu", "logo", "gast", "mail_settings", "mail_test", "mail_adressen",
                   "mail_passwort_vergessen", "mail_passwort_speichern"}
 
 
@@ -2232,6 +2255,9 @@ body.gast-moeglich .anmelde-links #anm-gast-link { display: inline; }
 .logo-vorschau { display: flex; align-items: center; gap: 14px; margin: 4px 0 12px; }
 .logo-vorschau .logo { width: 56px; height: 56px; border-radius: 12px; flex: none; }
 body:not([data-rolle="admin"]) .nur-admin { display: none !important; }
+/* Ausgeschaltete Funktionen (Verwaltung → Funktionen) */
+body.aus-regale .f-regale, body.aus-bufdi .f-bufdi, body:not(.aus-bufdi) .f-ohne-bufdi, body.aus-mahnbriefe .f-mahnbriefe, body.aus-mail .f-mail { display: none !important; }
+.funktion { padding: 6px 0; }
 body[data-rolle="buecherei"] .nur-verwalter { display: none !important; }
 .benutzer-neu { background: var(--warn-soft); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; font-size: 14px; }
 .benutzer-neu .actions { margin-top: 8px; }
@@ -2497,7 +2523,7 @@ td.titel-zelle { min-width: 220px; }
       <button data-tab="katalog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v14.5M9 19.5V7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v12.5"/><path d="m14.5 7.8 2.9-.8a1 1 0 0 1 1.2.7l2.9 10.9a1 1 0 0 1-.7 1.2l-2.9.8a1 1 0 0 1-1.2-.7L14 8.9"/><path d="M3 20h12"/></svg><span>Katalog</span></button>
       <button data-tab="schueler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><circle cx="8.5" cy="11" r="2.2"/><path d="M5 16.2c.5-1.7 1.8-2.6 3.5-2.6s3 .9 3.5 2.6M14.5 10h4M14.5 13.5h3"/></svg><span>Schüler</span></button>
       <button data-tab="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8 8v8M11 8v8M14 8v8M17 8v8"/></svg><span>Erfassen</span></button>
-      <button data-tab="regale"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M7 5.5v2M10 5.5v2M7 11.5v2M14 17.5v2M17 17.5v2"/></svg><span>Regale</span></button>
+      <button data-tab="regale" class="f-regale"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M7 5.5v2M10 5.5v2M7 11.5v2M14 17.5v2M17 17.5v2"/></svg><span>Regale</span></button>
       <button data-tab="verwaltung"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg><span>Verwaltung</span></button>
     </nav>
     <div class="konto" id="konto">
@@ -2526,8 +2552,8 @@ td.titel-zelle { min-width: 220px; }
       <div class="platz-box hidden" id="kategorie-box"></div>
       <div class="platz-box hidden" id="code-box"></div>
       <div class="platz-box hidden" id="platz-box"></div>
-      <label class="check" style="margin-top:12px"><input type="checkbox" id="einraeumen-bestaetigen"> Erst nach Bestätigung als eingeräumt merken</label>
-      <p class="hint" id="einraeumen-hint" style="margin:4px 0 0"><button class="info-knopf" type="button" aria-expanded="false" aria-label="Mehr erfahren">i</button>Ist der Schalter an, bleibt das Buch grün, bis du „Steht drin“ tippst. Ist er aus, gilt es sofort als eingeräumt.</p><p class="hint hint-mehr hidden">Grün heißt „geplant“: ScanBook hat dem Buch einen Platz gegeben, es steht aber noch nicht dort. Aus: Neue Bücher gelten sofort als eingeräumt. An: Das Buch bleibt grün, bis du „Steht drin“ tippst, hier oder im Tab „Regale“.</p>
+      <label class="check f-regale" style="margin-top:12px"><input type="checkbox" id="einraeumen-bestaetigen"> Erst nach Bestätigung als eingeräumt merken</label>
+      <p class="hint f-regale" id="einraeumen-hint" style="margin:4px 0 0"><button class="info-knopf" type="button" aria-expanded="false" aria-label="Mehr erfahren">i</button>Ist der Schalter an, bleibt das Buch grün, bis du „Steht drin“ tippst. Ist er aus, gilt es sofort als eingeräumt.</p><p class="hint hint-mehr hidden">Grün heißt „geplant“: ScanBook hat dem Buch einen Platz gegeben, es steht aber noch nicht dort. Aus: Neue Bücher gelten sofort als eingeräumt. An: Das Buch bleibt grün, bis du „Steht drin“ tippst, hier oder im Tab „Regale“.</p>
       <button class="link" id="manual-btn" type="button">Buch ohne Scan von Hand eintragen</button>
       <p class="hint" style="margin:10px 0 0">Hat das Buch ein eigenes Etikett, scanne erst das Etikett und dann die ISBN. Etiketten druckst du unter <a href="#verwaltung">Verwaltung</a>.</p>
     </div>
@@ -2582,7 +2608,7 @@ td.titel-zelle { min-width: 220px; }
       </div>
       <div class="toolbar">
         <div class="chips" id="katalog-filter" style="margin:0"></div>
-        <div class="chips hidden" id="regal-filter" style="margin:0"></div>
+        <div class="f-regale"><div class="chips hidden" id="regal-filter" style="margin:0"></div></div>
         <select id="katalog-kategorie" class="hidden" aria-label="Nach Regal-Kategorie filtern"></select>
         <label class="check" style="margin-left:auto"><input type="checkbox" id="serien-gruppieren" checked> Serien zusammenfassen</label>
         <div class="segment" id="katalog-ansicht" style="margin:0"><button type="button" data-ansicht="cover">Cover</button><button type="button" data-ansicht="liste">Liste</button></div>
@@ -2594,7 +2620,7 @@ td.titel-zelle { min-width: 220px; }
       </div>
       <div class="table-wrap">
         <table id="katalog-tabelle">
-          <thead><tr><th>Titel</th><th>Autor</th><th>Jahr</th><th>Kategorie / Genre</th><th>Standort</th><th>Verfügbar</th></tr></thead>
+          <thead><tr><th>Titel</th><th>Autor</th><th>Jahr</th><th>Kategorie / Genre</th><th class="f-regale">Standort</th><th>Verfügbar</th></tr></thead>
           <tbody id="katalog-body"></tbody>
         </table>
         <div class="cover-wand" id="katalog-wand"></div>
@@ -2714,8 +2740,8 @@ td.titel-zelle { min-width: 220px; }
       <div class="row" style="margin-bottom:14px">
         <h2 class="grow" style="margin:0">Aktuelle Ausleihen</h2>
         <input id="loans-filter" style="max-width:260px" placeholder="Filtern nach Name, Klasse oder Titel …" autocomplete="off">
-        <button class="btn secondary" type="button" id="mahnbriefe-btn" title="Mahnbriefe aus der eigenen Vorlage (Ordner „vorlagen“)">Mahnbriefe</button>
-        <button class="btn secondary" type="button" id="mailerinnern-btn" title="Überfällige Bücher per E-Mail an die Schüler erinnern">Per E-Mail erinnern</button>
+        <button class="btn secondary f-mahnbriefe" type="button" id="mahnbriefe-btn" title="Mahnbriefe aus der eigenen Vorlage (Ordner „vorlagen“)">Mahnbriefe</button>
+        <button class="btn secondary f-mail" type="button" id="mailerinnern-btn" title="Überfällige Bücher per E-Mail an die Schüler erinnern">Per E-Mail erinnern</button>
       </div>
       <div class="segment" id="loans-status">
         <button type="button" data-status="alle" class="active">Alle <span id="anz-alle"></span></button>
@@ -2776,14 +2802,21 @@ td.titel-zelle { min-width: 220px; }
       <p class="hint">Gilt nur für dieses Gerät.</p>
       <div class="segment" id="thema-wahl" style="margin:0"><button type="button" data-thema="auto">Wie das Gerät</button><button type="button" data-thema="hell">Hell</button><button type="button" data-thema="dunkel">Dunkel</button></div>
     </div>
+    <div class="card nur-admin">
+      <h2>Funktionen</h2>
+      <p class="hint"><button class="info-knopf" type="button" aria-expanded="false" aria-label="Mehr erfahren">i</button>Schalte aus, was ihr nicht braucht. Es verschwindet, die Daten bleiben.</p><p class="hint hint-mehr hidden">Schaltest du eine Funktion wieder ein, ist alles wieder da. Bücherei-Kraft aus: Niemand kann sich mehr selbst einen Zugang anlegen. Bestehende Zugänge der Bücherei-Kraft funktionieren weiter, bis sie ablaufen. Regale aus: Der Tab „Regale“ und alle Standort-Angaben verschwinden.</p>
+      <div id="funktionen-liste"></div>
+    </div>
     <div class="card nur-verwalter" id="benutzer-karte">
       <h2>Benutzer &amp; Zugänge</h2>
-      <p class="hint"><button class="info-knopf" type="button" aria-expanded="false" aria-label="Mehr erfahren">i</button>Admin und Lehrkräfte bleiben dauerhaft. Zugänge der Bücherei-Kraft enden am 31.07., danach legt die neue Kraft am Bücherei-PC selbst einen an.</p><p class="hint hint-mehr hidden">Zugänge der Bücherei-Kraft enden automatisch am 31.07. Gibt es danach keinen gültigen Bücherei-Zugang mehr, kann sich die neue Kraft direkt am Bücherei-PC selbst einen anlegen. Du siehst sie dann hier oben und kannst sie bestätigen.</p>
+      <p class="hint f-ohne-bufdi">Alle Zugänge bleiben dauerhaft.</p>
+      <p class="hint f-bufdi"><button class="info-knopf" type="button" aria-expanded="false" aria-label="Mehr erfahren">i</button>Admin und Lehrkräfte bleiben dauerhaft. Zugänge der Bücherei-Kraft enden am 31.07., danach legt die neue Kraft am Bücherei-PC selbst einen an.</p><p class="hint hint-mehr hidden">Zugänge der Bücherei-Kraft enden automatisch am 31.07. Gibt es danach keinen gültigen Bücherei-Zugang mehr, kann sich die neue Kraft direkt am Bücherei-PC selbst einen anlegen. Du siehst sie dann hier oben und kannst sie bestätigen.</p>
       <div id="benutzer-neu"></div>
       <div class="table-wrap" style="margin-bottom:0"><table>
         <thead><tr><th>Name</th><th>Rolle</th><th>Gültig bis</th><th>Status</th><th></th></tr></thead>
         <tbody id="benutzer-liste"></tbody>
       </table></div>
+      <div id="benutzer-neu-anlegen">
       <h3 style="margin-top:22px">Neuen Zugang anlegen</h3>
       <p class="hint">Du vergibst ein Startpasswort. Beim ersten Anmelden wählt die Person ein eigenes.</p>
       <form id="benutzer-form">
@@ -2794,7 +2827,7 @@ td.titel-zelle { min-width: 220px; }
           <div><label for="bn-passwort">Startpasswort (mind. 8 Zeichen)</label><input id="bn-passwort" name="passwort" required minlength="8" autocomplete="off"></div>
         </div>
         <div class="actions"><button class="btn" type="submit">Zugang anlegen</button></div>
-      </form>
+      </form></div>
       <div class="nur-admin">
         <h3 style="margin-top:22px">Notfall-Code</h3>
         <p class="hint"><button class="info-knopf" type="button" aria-expanded="false" aria-label="Mehr erfahren">i</button>Mit dem Code setzt du ein vergessenes Admin-Passwort neu. Bewahre ihn ausgedruckt im Sekretariat auf, ein neuer Code ersetzt den alten.</p><p class="hint hint-mehr hidden">Den Notfall-Code gibst du am Bücherei-PC unter „Passwort vergessen“ ein. Ein neuer Code macht den alten ungültig. Ohne Code geht es am PC außerdem immer mit <code>python ScanBook.py --admin-reset</code>.</p>
@@ -2813,7 +2846,7 @@ td.titel-zelle { min-width: 220px; }
           <a href="/export/katalog.csv"><button class="btn secondary" type="button">Katalog</button></a>
           <a href="/export/ausleihen.csv"><button class="btn secondary" type="button">Aktuelle Ausleihen</button></a>
           <a href="/export/mahnliste.csv"><button class="btn secondary" type="button">Mahnliste</button></a>
-          <button class="btn secondary" type="button" id="mahnbriefe-btn2">Mahnbriefe</button>
+          <button class="btn secondary f-mahnbriefe" type="button" id="mahnbriefe-btn2">Mahnbriefe</button>
         </div>
         <h3 style="margin-top:22px">Datensicherung</h3>
         <p class="hint" id="backup-info">ScanBook sichert einmal am Tag automatisch.</p>
@@ -2844,7 +2877,7 @@ td.titel-zelle { min-width: 220px; }
         <div class="actions"><button class="btn" type="submit">Speichern</button></div>
       </form>
     </div>
-    <div class="card nur-admin">
+    <div class="card nur-admin f-mail">
       <h2>E-Mail-Versand</h2>
       <p class="hint"><button class="info-knopf" type="button" aria-expanded="false" aria-label="Mehr erfahren">i</button>Damit schickst du Rückgabe-Erinnerungen per Mail. Nimm das Bücherei-Konto bei IServ, kein privates. Die Zugangsdaten bekommst du von der Schul-IT.</p><p class="hint hint-mehr hidden">Die Erinnerungen verschickst du unter „Ausleihe“. ScanBook verschickt nur Mails, es liest kein Postfach. „vorname“ und „nachname“ im Adress-Muster werden durch den Namen ersetzt (ä → ae, ß → ss, Leerzeichen → Bindestrich). Platzhalter wie in der Mahnbrief-Vorlage gehen auch im Betreff, z. B. {Name} oder {Anzahl}. Der Text der Mail kommt aus deiner HTML-Vorlage im Ordner „vorlagen“.</p>
       <form id="mail-form">
@@ -2949,7 +2982,7 @@ td.titel-zelle { min-width: 220px; }
     <div class="beschreibung" id="pv-beschreibung"></div>
     <div class="vorschau-block hidden" id="pv-baende-block"><h3 id="pv-baende-titel"></h3><ul class="baende" id="pv-baende"></ul></div>
     <div class="vorschau-block hidden" id="pv-ausleihen-block"><h3>Gerade ausgeliehen</h3><ul class="log" id="pv-ausleihen"></ul></div>
-    <div class="vorschau-block hidden" id="pv-platz-block">
+    <div class="vorschau-block hidden f-regale" id="pv-platz-block">
       <h3>Standort selbst festlegen</h3>
       <div class="code-zeile fach-wahl">
         <select id="pv-regal" aria-label="Regal"></select><select id="pv-fach" aria-label="Fach"></select>
@@ -3105,7 +3138,7 @@ td.titel-zelle { min-width: 220px; }
       <div><label for="sc-nachname">Nachname</label><input id="sc-nachname" name="nachname" autocomplete="off"></div>
       <div><label for="sc-klasse">Klasse</label><input id="sc-klasse" name="klasse" list="klassen-liste" autocomplete="off" placeholder="z. B. 5a"></div>
       <div><label for="sc-ausweis">Ausweisnummer</label><input id="sc-ausweis" name="ausweis" autocomplete="off" placeholder="leer = automatisch"></div>
-      <div class="full"><label for="sc-email">E-Mail Schüler</label><input id="sc-email" name="email" type="email" autocomplete="off" placeholder="z. B. max.muster@meine-schule.de"></div>
+      <div class="full f-mail"><label for="sc-email">E-Mail Schüler</label><input id="sc-email" name="email" type="email" autocomplete="off" placeholder="z. B. max.muster@meine-schule.de"></div>
     </div>
     <div class="vorschau-block hidden" id="sc-ausleihen-block"><h3>Gerade ausgeliehen</h3><ul class="log" id="sc-ausleihen"></ul></div>
     <div class="actions">
@@ -3513,6 +3546,7 @@ function zeigeTab(name) {
   if (ALTE_TABS[name]) { if (name === "personen") zeigeSchuelerAnsicht("verlauf", false); name = ALTE_TABS[name]; }
   if (!LADER[name]) name = "ausleihe";
   if (!ich) name = "katalog";
+  if (name === "regale" && !funktionenAn.regale) name = "ausleihe";
   document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
   $("#seiten-titel").textContent = SEITEN_TITEL[name] || $(`nav button[data-tab="${name}"]`).textContent;
   document.querySelectorAll("main > section").forEach((s) => s.classList.toggle("active", s.id === "tab-" + name));
@@ -3580,6 +3614,7 @@ function zeigeNeuesBuch(isbn, daten, fehlend, hinweis) {
 // Großer Hinweis unter dem Scan-Feld: Wo gehört das Buch hin?
 function zeigePlatz(b) {
   const box = $("#platz-box");
+  if (!funktionenAn.regale) { box.classList.add("hidden"); return; }
   const platz = b.standort_soll || b.standort;
   box.classList.toggle("warn", !platz);
   if (platz) {
@@ -3702,7 +3737,7 @@ $("#scan-form").addEventListener("submit", (e) => {
       } else if (r.status === "exemplar") {
         const b = r.buch;
         toast(`${r.code} gehört zu „${b.titel}“`);
-        logEintrag(`${codeHtml(r.code)} ist ein Exemplar von <b>${esc(b.titel)}</b>${b.standort ? ` · ${IK_ORT}${esc(b.standort)}` : ""}`);
+        logEintrag(`${codeHtml(r.code)} ist ein Exemplar von <b>${esc(b.titel)}</b>${b.standort && funktionenAn.regale ? ` · ${IK_ORT}${esc(b.standort)}` : ""}`);
         zeigePlatz(b);
       } else if (r.status === "zugeordnet") {
         const b = r.buch;
@@ -3714,7 +3749,7 @@ $("#scan-form").addEventListener("submit", (e) => {
       } else if (r.status === "aufgestockt") {
         const b = r.buch;
         toast(`„${b.titel}“ aufgestockt, jetzt ${b.anzahl_gesamt}×`);
-        logEintrag(`<b>${esc(b.titel)}</b> aufgestockt (${b.anzahl_verfuegbar}/${b.anzahl_gesamt} verfügbar)${b.standort ? ` · ${IK_ORT}${esc(b.standort)}` : ""}`);
+        logEintrag(`<b>${esc(b.titel)}</b> aufgestockt (${b.anzahl_verfuegbar}/${b.anzahl_gesamt} verfügbar)${b.standort && funktionenAn.regale ? ` · ${IK_ORT}${esc(b.standort)}` : ""}`);
         zeigePlatz(b);
       } else if (r.daten) {
         zeigeNeuesBuch(r.isbn, r.daten, r.fehlend,
@@ -3738,9 +3773,9 @@ $("#new-book-form").addEventListener("submit", (e) => {
     const b = await post("book_create", formDaten(e.target));
     toast(`„${b.titel}“ gespeichert`);
     if (wartenderCode) ladeCodesStatus();
-    const platz = b.standort_soll || b.standort;
+    const platz = funktionenAn.regale ? b.standort_soll || b.standort : "";
     logEintrag(`<b>${esc(b.titel)}</b> neu hinzugefügt (${b.anzahl_gesamt}×)${platz ? ` · ${IK_ORT}${esc(platz)}` : ""}`
-      + (b.umstellen ? ` · ${b.umstellen} ${b.umstellen === 1 ? "Buch" : "Bücher"} umstellen (Tab „Regale“)` : ""));
+      + (b.umstellen && funktionenAn.regale ? ` · ${b.umstellen} ${b.umstellen === 1 ? "Buch" : "Bücher"} umstellen (Tab „Regale“)` : ""));
     zeigePlatz(b);
     schliesseNeuesBuch();
     if (b.serie) katalogHolen().catch(() => {});
@@ -3788,7 +3823,7 @@ function buchZeile(b, alsBand = false) {
         <td>${esc(b.autor)}</td>
         <td class="num">${esc(b.jahr)}</td>
         <td>${katGenreHtml(b.kategorie, b.genre)}</td>
-        <td>${ortHtml(b.standort, b.geplant)}</td>
+        <td class="f-regale">${ortHtml(b.standort, b.geplant)}</td>
         <td class="num"><span class="badge ${b.verfuegbar > 0 ? "ok" : "danger"}">${b.verfuegbar} von ${b.gesamt}</span></td>
       </tr>`;
 }
@@ -3798,7 +3833,7 @@ function katGenreHtml(kategorie, genre) {
   return `<span class="kat-name">${katPunkt(kategorie)}${esc(kategorie)}</span>${g ? `<span class="genre-klein">${esc(g)}</span>` : ""}`;
 }
 function ortHtml(text, geplant = false) {
-  if (!text) return "";
+  if (!text || !funktionenAn.regale) return "";
   return `<span class="ort${geplant ? " geplant" : ""}" title="${geplant ? "Geplanter Platz, noch nicht eingeräumt" : "Steht hier im Regal"}">${IK_ORT}${esc(text)}${geplant ? " (geplant)" : ""}</span>`;
 }
 // Serie: ein gemeinsamer Platz, sonst das Regal oder „mehrere Regale“
@@ -3823,7 +3858,7 @@ function serienZeilen(g, offen) {
         <td>${esc(autoren.length > 2 ? autoren.slice(0, 2).join(", ") + " u. a." : autoren.join(", "))}</td>
         <td class="num">${jahre.length ? (von === bis ? von : `${von}–${bis}`) : ""}</td>
         <td>${katGenreHtml(kategorien[0] || "", genres.length > 1 ? genres[0] + " …" : genres[0] || "")}</td>
-        <td>${serienOrt(g.baende)}</td>
+        <td class="f-regale">${serienOrt(g.baende)}</td>
         <td class="num"><span class="badge ${verfuegbar > 0 ? "ok" : "danger"}">${verfuegbar} von ${gesamt}</span></td>
       </tr>` + (offen ? mitStaffeln(g.baende, (t) => `<tr class="staffel-zeile"><td colspan="6">${esc(t)}</td></tr>`, (b) => buchZeile(b, true)) : "");
 }
@@ -3850,7 +3885,7 @@ function buchKachel(b, alsBand = false) {
         ${coverHtml(b, b.titel, b.autor, b.band ? `${!alsBand && /^\d+$/.test(b.staffel) ? `St. ${b.staffel} · ` : ""}Bd. ${b.band}` : "")}
         <div class="kachel-titel">${katPunkt(b.kategorie)}${esc(b.titel)}</div>
         <div class="kachel-sub"><i class="punkt${b.verfuegbar > 0 ? "" : " weg"}"></i>${da}</div>
-        ${b.standort ? `<div class="kachel-sub" title="${esc(b.standort)}">${IK_ORT}${esc(b.standort)}${b.geplant ? " (geplant)" : ""}</div>` : ""}
+        ${b.standort && funktionenAn.regale ? `<div class="kachel-sub" title="${esc(b.standort)}">${IK_ORT}${esc(b.standort)}${b.geplant ? " (geplant)" : ""}</div>` : ""}
       </button>`;
 }
 function serienKacheln(g, offen) {
@@ -4135,6 +4170,28 @@ $("#nachladen-btn").addEventListener("click", () => versuche(async () => zeigeNa
 
 // --- Buchvorschau ---
 let aktuelleIsbn = null;
+// --- Funktionen ein/aus ---
+let funktionenAn = { regale: true, bufdi: true, mahnbriefe: true, mail: true };
+const FUNKTION_NAMEN = [["regale", "Regale und Standorte"], ["bufdi", "Bücherei-Kraft mit Zugang bis zum 31.07."], ["mahnbriefe", "Mahnbriefe"], ["mail", "E-Mail-Erinnerungen"]];
+function setzeFunktionen(f) {
+  if (!f) return;
+  funktionenAn = f;
+  for (const [k] of FUNKTION_NAMEN) document.body.classList.toggle("aus-" + k, !f[k]);
+  $("#funktionen-liste").innerHTML = FUNKTION_NAMEN.map(([k, t]) =>
+    `<div class="funktion"><label class="check"><input type="checkbox" data-funktion="${k}"${f[k] ? " checked" : ""}> ${esc(t)}</label></div>`).join("");
+  if (!f.regale && $("#tab-regale").classList.contains("active")) zeigeTab("ausleihe");
+}
+$("#funktionen-liste").addEventListener("change", (e) => {
+  const k = e.target.dataset.funktion;
+  if (!k) return;
+  versuche(async () => {
+    const d = await post("funktionen", { werte: { [k]: e.target.checked } });
+    setzeFunktionen(d.funktionen);
+    toast(`${FUNKTION_NAMEN.find(([n]) => n === k)[1]} ${d.funktionen[k] ? "eingeschaltet" : "ausgeschaltet"}`);
+    if (katalogGeladen) ladeKatalog();
+    if (ich && ich.rolle !== "buecherei") ladeBenutzer().catch(() => {});
+  });
+});
 // Eigener Bildlink, nur sichtbar, wenn kein Cover gefunden wurde
 $("#nb-cover-feld").addEventListener("input", debounce(() => {
   const form = $("#new-book-form"), url = $("#nb-cover-feld").value.trim();
@@ -4163,7 +4220,7 @@ async function oeffneVorschau(isbn) {
     $("#pv-autor").textContent = leer(b.autoren) ? "Autor unbekannt" : b.autoren;
     $("#pv-bestand").innerHTML = `<span class="badge ${b.anzahl_verfuegbar > 0 ? "ok" : "danger"}">${b.anzahl_verfuegbar} von ${b.anzahl_gesamt} verfügbar</span>`;
     const daten = [
-      ["Standort", b.standort ? (b.standort_soll ? `${b.standort} (umstellen nach ${b.standort_soll})` : b.standort + (b.platz.fest ? " (fest)" : ""))
+      ["Standort", !funktionenAn.regale ? "" : b.standort ? (b.standort_soll ? `${b.standort} (umstellen nach ${b.standort_soll})` : b.standort + (b.platz.fest ? " (fest)" : ""))
         : (b.standort_soll ? `${b.standort_soll} (noch nicht eingeräumt)` : "")],
       ["Serie", serieText(b.serie, b.band, b.staffel)], ["Regal-Kategorie", b.kategorie], ["Genre", b.genre], ["Verlag", b.verlag],
       ["Erschienen", b.erscheinungsjahr], ["ISBN", isbn],
@@ -5656,6 +5713,7 @@ async function zeigeAnmeldung(ansicht) {
   $("#anmeldung").classList.remove("hidden");
   const d = await get("anmeldung");
   setzeLogo(d.logo);
+  setzeFunktionen(d.funktionen);
   document.body.classList.toggle("gast-moeglich", d.gast_katalog && d.eingerichtet);
   $("#anm-bib").textContent = d.bib_name;
   $("#anm-bufdi-link").classList.toggle("hidden", !d.bufdi_frei);
@@ -5687,6 +5745,7 @@ function angemeldetAls(b) {
 async function anmeldungPruefen() {
   const d = await get("anmeldung");
   setzeLogo(d.logo);
+  setzeFunktionen(d.funktionen);
   if (d.benutzer) angemeldetAls(d.benutzer);
   else if (d.gast_katalog && d.eingerichtet && !d.benutzer) alsGast();
   else zeigeAnmeldung();
@@ -5807,9 +5866,10 @@ function zeigeBenutzer(d) {
       <td>${esc(b.rolle_text)}</td><td class="num">${b.gueltig_bis ? deDatum(b.gueltig_bis) : "dauerhaft"}</td>
       <td>${benutzerStatus(b)}</td><td><div class="aktionen">${knoepfe}</div></td></tr>`;
   }).join("") || '<tr><td colspan="5" class="empty">Noch keine Zugänge.</td></tr>';
-  const rollen = ich.rolle === "admin" ? [["buecherei", "Bücherei-Kraft (bis " + deDatum(d.stichtag) + ")"], ["lehrkraft", "Lehrkraft (dauerhaft)"], ["admin", "Admin (dauerhaft)"]]
-    : [["buecherei", "Bücherei-Kraft (bis " + deDatum(d.stichtag) + ")"]];
+  const bufdi = funktionenAn.bufdi ? [["buecherei", "Bücherei-Kraft (bis " + deDatum(d.stichtag) + ")"]] : [];
+  const rollen = ich.rolle === "admin" ? [...bufdi, ["lehrkraft", "Lehrkraft (dauerhaft)"], ["admin", "Admin (dauerhaft)"]] : bufdi;
   const gewaehlt = $("#bn-rolle").value;
+  $("#benutzer-neu-anlegen").classList.toggle("hidden", !rollen.length);
   $("#bn-rolle").innerHTML = rollen.map(([w, t]) => `<option value="${w}"${w === gewaehlt ? " selected" : ""}>${esc(t)}</option>`).join("");
 }
 async function ladeBenutzer() {
