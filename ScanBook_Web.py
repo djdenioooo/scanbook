@@ -2294,7 +2294,8 @@ dialog.breit { width: min(760px, calc(100vw - 32px)); }
 .datum-aendern { border: 0; background: none; cursor: pointer; padding: 0 2px; font-size: 13px; opacity: .55; }
 .datum-aendern:hover { opacity: 1; }
 .cover-link { margin-top: 14px; padding: 12px 14px; border-radius: 10px; background: var(--fill); }
-.cover-link label { color: var(--text); }
+.cover-link label { color: var(--text); margin: 0; }
+.cover-link .hint { margin-bottom: 8px; }
 .cover-link input { background: var(--surface); }
 body.gast .cover-link { display: none !important; }
 .vorschau-kopf { display: grid; grid-template-columns: 150px 1fr; gap: 22px; }
@@ -2539,7 +2540,7 @@ td.titel-zelle { min-width: 220px; }
           <div class="cover-box"><img alt="" referrerpolicy="no-referrer"><span class="cover-leer hidden">Kein Cover</span></div>
           <div class="sub" id="nb-beschreibung"></div>
         </div>
-        <div class="cover-link hidden" id="nb-cover-link"><label for="nb-cover-feld">Kein Cover gefunden. Suche das Buch z. B. in der Bildersuche, tippe lange oder mit rechts auf das Bild und wähle „Bildadresse kopieren“.</label>
+        <div class="cover-link hidden" id="nb-cover-link"><p class="hint"><button class="info-knopf" type="button" aria-expanded="false" aria-label="Mehr erfahren">i</button><label for="nb-cover-feld" style="display:inline">Kein Cover gefunden. Füge einen Bildlink ein.</label></p><p class="hint hint-mehr hidden">Suche das Buch z. B. in der Bildersuche. Tippe lange oder mit rechts auf das Bild und wähle „Bildadresse kopieren“.</p>
           <input id="nb-cover-feld" type="url" inputmode="url" placeholder="Bildlink einfügen, https://…" autocomplete="off"></div>
         <input type="hidden" name="beschreibung"><input type="hidden" name="cover_url"><input type="hidden" name="nachgeladen"><input type="hidden" name="code">
         <div class="form-grid">
@@ -2942,7 +2943,7 @@ td.titel-zelle { min-width: 220px; }
         <dl class="daten" id="pv-daten"></dl>
       </div>
     </div>
-    <form class="cover-link hidden" id="pv-cover-link"><label for="pv-cover-feld">Kein Cover gefunden. Suche das Buch z. B. in der Bildersuche, tippe lange oder mit rechts auf das Bild und wähle „Bildadresse kopieren“.</label>
+    <form class="cover-link hidden" id="pv-cover-link"><p class="hint"><button class="info-knopf" type="button" aria-expanded="false" aria-label="Mehr erfahren">i</button><label for="pv-cover-feld" style="display:inline">Kein Cover gefunden. Füge einen Bildlink ein.</label></p><p class="hint hint-mehr hidden">Suche das Buch z. B. in der Bildersuche. Tippe lange oder mit rechts auf das Bild und wähle „Bildadresse kopieren“.</p>
       <div class="row"><input class="grow" id="pv-cover-feld" type="url" inputmode="url" placeholder="Bildlink einfügen, https://…" autocomplete="off">
       <button class="btn small" type="submit">Cover speichern</button></div></form>
     <div class="beschreibung" id="pv-beschreibung"></div>
