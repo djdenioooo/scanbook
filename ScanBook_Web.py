@@ -298,7 +298,9 @@ def api_book_create(body):
                 sb.neuer_code_pruefen(conn, code)
             except ValueError as e:
                 raise ApiFehler(str(e))
-    sb.buch_speichern(isbn, buchdaten_aus(body), positive_zahl(body.get("anzahl"), 1),
+    daten = buchdaten_aus(body)
+    daten["cover_url"] = cover_link_pruefen(daten.get("cover_url"))
+    sb.buch_speichern(isbn, daten, positive_zahl(body.get("anzahl"), 1),
                       nachgeladen=body.get("nachgeladen") in (True, "1"))
     if code:
         sb.exemplar_anlegen(isbn, code)
@@ -306,6 +308,22 @@ def api_book_create(body):
     buch = buch_oder_fehler(isbn)
     buch["umstellen"], buch["kein_platz"] = umstellen, grund
     return buch
+
+
+def cover_link_pruefen(url):
+    """Eigener Bildlink fürs Cover: nur http(s), ohne Leerzeichen (leer = Link entfernen)."""
+    url = (url or "").strip()
+    if url and (len(url) > 2000 or not re.fullmatch(r"https?://[^\s\"'<>]+", url)):
+        raise ApiFehler("Bitte einen Bildlink eingeben, der mit https:// beginnt.")
+    return url
+
+
+def api_book_cover(body):
+    """Bildlink fürs Cover speichern, z. B. wenn online keins gefunden wurde."""
+    isbn = isbn_pruefen(body.get("isbn"))
+    buch_oder_fehler(isbn)
+    sb.buch_aktualisieren(isbn, {"cover_url": cover_link_pruefen(body.get("cover_url"))})
+    return buch_oder_fehler(isbn)
 
 
 def api_book_update(body):
@@ -1710,6 +1728,7 @@ POST_ROUTEN = {
     "scan": api_scan,
     "book_create": api_book_create,
     "book_update": api_book_update,
+    "book_cover": api_book_cover,
     "book_remove_copy": api_book_remove_copy,
     "book_delete": api_book_delete,
     "book_refresh": api_book_refresh,
@@ -2274,6 +2293,10 @@ dialog.breit { width: min(760px, calc(100vw - 32px)); }
 .mail-liste tr.ohne td { color: var(--muted); }
 .datum-aendern { border: 0; background: none; cursor: pointer; padding: 0 2px; font-size: 13px; opacity: .55; }
 .datum-aendern:hover { opacity: 1; }
+.cover-link { margin-top: 14px; padding: 12px 14px; border-radius: 10px; background: var(--fill); }
+.cover-link label { color: var(--text); }
+.cover-link input { background: var(--surface); }
+body.gast .cover-link { display: none !important; }
 .vorschau-kopf { display: grid; grid-template-columns: 150px 1fr; gap: 22px; }
 @media (max-width: 560px) { .vorschau-kopf { grid-template-columns: 1fr; } .cover-box { max-width: 160px; } }
 .cover-box { aspect-ratio: 2 / 3; border-radius: 8px; overflow: hidden; background: var(--fill); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(0,0,0,.15); }
@@ -2516,6 +2539,8 @@ td.titel-zelle { min-width: 220px; }
           <div class="cover-box"><img alt="" referrerpolicy="no-referrer"><span class="cover-leer hidden">Kein Cover</span></div>
           <div class="sub" id="nb-beschreibung"></div>
         </div>
+        <div class="cover-link hidden" id="nb-cover-link"><label for="nb-cover-feld">Kein Cover gefunden. Suche das Buch z. B. in der Bildersuche, tippe lange oder mit rechts auf das Bild und wähle „Bildadresse kopieren“.</label>
+          <input id="nb-cover-feld" type="url" inputmode="url" placeholder="Bildlink einfügen, https://…" autocomplete="off"></div>
         <input type="hidden" name="beschreibung"><input type="hidden" name="cover_url"><input type="hidden" name="nachgeladen"><input type="hidden" name="code">
         <div class="form-grid">
           <div><label for="nb-isbn">ISBN</label><input id="nb-isbn" name="isbn" autocomplete="off"></div>
@@ -2917,6 +2942,9 @@ td.titel-zelle { min-width: 220px; }
         <dl class="daten" id="pv-daten"></dl>
       </div>
     </div>
+    <form class="cover-link hidden" id="pv-cover-link"><label for="pv-cover-feld">Kein Cover gefunden. Suche das Buch z. B. in der Bildersuche, tippe lange oder mit rechts auf das Bild und wähle „Bildadresse kopieren“.</label>
+      <div class="row"><input class="grow" id="pv-cover-feld" type="url" inputmode="url" placeholder="Bildlink einfügen, https://…" autocomplete="off">
+      <button class="btn small" type="submit">Cover speichern</button></div></form>
     <div class="beschreibung" id="pv-beschreibung"></div>
     <div class="vorschau-block hidden" id="pv-baende-block"><h3 id="pv-baende-titel"></h3><ul class="baende" id="pv-baende"></ul></div>
     <div class="vorschau-block hidden" id="pv-ausleihen-block"><h3>Gerade ausgeliehen</h3><ul class="log" id="pv-ausleihen"></ul></div>
@@ -3368,16 +3396,17 @@ function coverWeiter(img) {
   img.dataset.quellen = rest.slice(1).join(" ");
   img.src = rest[0];
 }
-function zeigeCover(box, b) {
+function zeigeCover(box, b, beiErgebnis = () => {}) {
   const img = box.querySelector("img"), leer = box.querySelector(".cover-leer");
   const quellen = coverQuellen(b);
   let i = 0;
   const weiter = () => {
     if (i < quellen.length) { img.src = quellen[i++]; return; }
     img.removeAttribute("src"); img.classList.add("hidden"); leer.classList.remove("hidden");
+    beiErgebnis(false);
   };
   img.onerror = weiter;
-  img.onload = () => { if (img.naturalWidth < 20) weiter(); };  // 1×1-Platzhalter überspringen
+  img.onload = () => { if (img.naturalWidth < 20) weiter(); else beiErgebnis(true); };  // 1×1-Platzhalter überspringen
   img.classList.remove("hidden"); leer.classList.add("hidden");
   weiter();
 }
@@ -3535,7 +3564,9 @@ function zeigeNeuesBuch(isbn, daten, fehlend, hinweis) {
   const vorschau = $("#nb-vorschau");
   vorschau.classList.toggle("hidden", !daten);
   if (daten) {
-    zeigeCover(vorschau.querySelector(".cover-box"), { ...daten, isbn });
+    $("#nb-cover-feld").value = "";
+    $("#nb-cover-link").classList.add("hidden");
+    zeigeCover(vorschau.querySelector(".cover-box"), { ...daten, isbn }, (da) => { if (!da) $("#nb-cover-link").classList.remove("hidden"); });
     $("#nb-beschreibung").textContent = daten.beschreibung || "Keine Beschreibung gefunden.";
   }
   $("#new-book-title").textContent = daten ? (daten.titel || "Neues Buch") : "Neues Buch eintragen";
@@ -4103,12 +4134,30 @@ $("#nachladen-btn").addEventListener("click", () => versuche(async () => zeigeNa
 
 // --- Buchvorschau ---
 let aktuelleIsbn = null;
+// Eigener Bildlink, nur sichtbar, wenn kein Cover gefunden wurde
+$("#nb-cover-feld").addEventListener("input", debounce(() => {
+  const form = $("#new-book-form"), url = $("#nb-cover-feld").value.trim();
+  if (url && !/^https?:\/\/\S+$/.test(url)) return;
+  form.cover_url.value = url;
+  zeigeCover($("#nb-vorschau .cover-box"), { cover_url: url });
+}, 400));
+$("#pv-cover-link").addEventListener("submit", (e) => {
+  e.preventDefault();
+  versuche(async () => {
+    await post("book_cover", { isbn: aktuelleIsbn, cover_url: $("#pv-cover-feld").value });
+    toast("Cover gespeichert");
+    await oeffneVorschau(aktuelleIsbn);
+    if (katalogGeladen) ladeKatalog();
+  });
+});
 async function oeffneVorschau(isbn) {
   await versuche(async () => {
     const b = await get("book", { isbn });
     aktuelleIsbn = isbn;
     const leer = (w) => !w || LEERWERTE.includes(w);
-    zeigeCover($("#pv-cover"), { ...b, isbn });
+    $("#pv-cover-link").classList.add("hidden");
+    $("#pv-cover-feld").value = "";
+    zeigeCover($("#pv-cover"), { ...b, isbn }, (da) => { if (!da && aktuelleIsbn === isbn) $("#pv-cover-link").classList.remove("hidden"); });
     $("#pv-titel").textContent = b.titel;
     $("#pv-autor").textContent = leer(b.autoren) ? "Autor unbekannt" : b.autoren;
     $("#pv-bestand").innerHTML = `<span class="badge ${b.anzahl_verfuegbar > 0 ? "ok" : "danger"}">${b.anzahl_verfuegbar} von ${b.anzahl_gesamt} verfügbar</span>`;
