@@ -136,3 +136,7 @@ Hinter dem kleinen **i** neben einem Hinweis steht in ScanBook jeweils die genau
 Unter *Verwaltung → Programm-Update* prüft ScanBook, ob es eine neue Version gibt, und installiert sie. Danach startet ScanBook neu. Die letzten 3 alten Versionen bleiben in `backups`.
 
 **Für Entwickler:** In `ScanBook.py` die Zeile `VERSION = "..."` erhöhen und auf GitHub hochladen, am besten mit einem Release (Tag z. B. `v2.28.0`). ScanBook holt bevorzugt das neueste Release, sonst den Branch `main`. Ein Update ersetzt `ScanBook.py` und `ScanBook_Web.py` und wird nur installiert, wenn beide Dateien fehlerfrei laden. Das Repository muss öffentlich sein.
+
+## Lizenz
+
+ScanBook ist freie Software unter der [GNU General Public License Version 3](LICENSE). Jeder darf ScanBook kostenlos nutzen, weitergeben und verändern. Veränderte Versionen müssen ebenfalls unter dieser Lizenz frei bleiben.
